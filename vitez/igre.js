@@ -66,7 +66,7 @@ function otkucaj(){najavi();if(!st)return;if(IG.soba()!==soba){izadji('Izašao/l
 if(moj()!==mojId){st.P.forEach(p=>{if(p[0]===mojId)p[0]=moj()});mojId=moj()}
 for(const o of peers.values())if(o.i?.g===g&&o.i.s?.v>st.v&&uk(o)===uk(IG.P())){const s=cist(o.i.s);if(s)st=s}
 if(ja()<0){if(st.f||sad()-cekam>9){izadji(st.f?'Partija je već počela.':'Nema mjesta ili domaćin ne odgovara.');return}crtaj();objavi();return}
-const k=st.p+'|'+st.f;if(k!==kP){kP=k;tP=sad();nH=-1;vidj=0;mv=st.f==1?{q:st.p}:{};if(G2.on&&G2.m=='t'){G2.let=null;IG.pocisti()}}
+const k=st.p+'|'+st.f;if(k!==kP){kP=k;tP=sad();if(st.f==2&&st.w===ja()&&st.P.some(p=>p[0]&&p[0]!==OUT&&p[0]!==moj()))window.DOG?.('pobjeda',st.t=='c'?'covjece':'pikado');if(st.f==2)window.DOG?.('odigrano',st.t);nH=-1;vidj=0;mv=st.f==1?{q:st.p}:{};if(G2.on&&G2.m=='t'){G2.let=null;IG.pocisti()}}
 if(domacin()){for(let i=st.P.length-1;i>=0;i--){if(bot(i)||van(i)||tu(i)){delete nema[st.P[i][0]];continue}nema[st.P[i][0]]??=sad();if(sad()-nema[st.P[i][0]]<3)continue;if(!st.f)st.P.splice(i,1);else st.P[i]=st.t=='c'?['',ime(i).slice(0,16)]:[OUT,ime(i)];nova()}
 if(!st.f)for(const[id,o]of peers)if(o.i?.g===g&&uk(o)===uk(IG.P())&&st.P.length<MAX[st.t]&&!st.P.some(p=>p[0]===id)){st.P.push([id,o.name]);nova()}
 if(st.f==1)(st.t=='c'?vodiC:vodiT)(sad()-tP)}
@@ -106,6 +106,6 @@ G2.red=m&&!r.kraj;const P=IG.P(),x=IG.SB().ox+IG.PLOCA.x+(m?0:-1.6+ja()*.4),z=m?
 const zad=H.length&&vidj>=H.length&&!G2.let?IG.bod(...H[H.length-1])[1]+'. ':'',ost=r.preko?'Previše, vraća se na '+st.S[i]+'.':!r.s?'Gotovo!':'Ostaje '+r.s+'.';poruka=faza()+'. '+(H.length?(m?'':ime(i)+': ')+zad+(G2.let?'':ost):(st.l?st.l+' ':'')+(m?'Ti bacaš.':'Baca '+ime(i)+'.'));tablaUI()}
 function tablaUI(){if(!st?.A||ja()<0)return;const i=st.A[st.c],r=racun(i,strelice().slice(0,vidj)),k=[poruka,st.v,r.s,G2.red,!!G2.let].join();if(k===G2.uk2)return;G2.uk2=k;$('ds').classList.toggle('puno',st.A.length>3);$('ds').innerHTML=st.A.map(q=>`<div class="${q===i?'on':''}">${esc(ime(q))}<b>${van(q)?'–':q===i?r.s:st.S[q]}</b></div>`).join('');$('dh').textContent=poruka;$('dt').disabled=!G2.red||!!G2.let;$('dt').textContent=G2.red?'Drži pa pusti':st.P[i][0]===moj()?'Računam':'Na redu je '+ime(i)}
 // --- veza s ostatkom igre
-window.IGRE={on:false,otvori,teks,ponude(L,a){for(const[id,o]of peers){const s=o.i?.s;if(s&&s.f===0&&IME[s.t]&&Array.isArray(s.P)&&s.P.length<MAX[s.t]&&uk(o)&&uk(o)===uk(IG.P()))L.push([-1,'Pridruži se: '+(s.t=='c'?'Čovječe':'pikado')+' ('+o.name+')',()=>pridruzi(id)])}const S=IG.SB();if(S){const d=Math.hypot(IG.P().x-S.ox+.5,IG.P().z);if(d<1.4)L.push([d/1.4-1,'Igraj Čovječe, ne ljuti se',()=>otvori('c')])}},
+window.IGRE={on:false,otvori,teks,ponude(L,a){for(const[id,o]of peers){const s=o.i?.s;if(s&&s.f===0&&IME[s.t]&&Array.isArray(s.P)&&s.P.length<MAX[s.t]&&uk(o)&&uk(o)===uk(IG.P()))L.push([-1,'Pridruži se: '+(s.t=='c'?'Čovječe':'pikado')+' ('+o.name+')',()=>pridruzi(id)])}const S=IG.SB();if(S&&!S.vani){const d=Math.hypot(IG.P().x-S.ox+.5,IG.P().z);if(d<1.4)L.push([d/1.4-1,'Igraj Čovječe, ne ljuti se',()=>otvori('c')])}},
 tipka(e){if(!st)return false;if(st.t=='t'&&st.f==1)return false;if(e.code=='Escape')izadji();else if(e.code=='Space'){if(e.target.tagName!='BUTTON'){e.preventDefault();baciK()}}else if(/^Digit[1-4]$/.test(e.code))bira(+e.code[5]-1);return true},stanje:()=>st,bira,baciK};
 }
