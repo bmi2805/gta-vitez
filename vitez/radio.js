@@ -1,4 +1,4 @@
-// Radio stanice u autu i u Pivnici Ganga. Pušta se zvanični prenos uživo direktno sa servera stanice; ništa se ne snima ni ne čuva.
+// Radio stanice u autu i na džuboksu u kafićima. Pušta se zvanični prenos uživo direktno sa servera stanice; ništa se ne snima ni ne čuva.
 // Nova stanica = novi red. Adresa mora početi sa https, jer pregledač na https stranici ne pušta http zvuk.
 // Prva stanica je rezervna: na nju se vraća kad druga ne krene.
 window.RADIO=[
