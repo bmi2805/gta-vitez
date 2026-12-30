@@ -61,6 +61,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | --- | --- |
 | Grad: zgrade, kafići, znamenitosti | `svijet.js`, `kafici.js` |
 | Igra: auto, likovi, pikado | `igra.js` |
+| Čovječe, ne ljuti se i turnir u pikadu | `igre.js` |
 | Izgled: meni, dugmad, tekstovi | `index.html` |
 | Server: broj igrača, poruke, glas | `api.php`, `mreza.js` |
 
