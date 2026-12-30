@@ -1,0 +1,63 @@
+name: Provjeri i objavi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: objavi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  provjera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Greške u kodu
+        run: |
+          for f in vitez/*.js; do echo "$f"; node --check "$f"; done
+          for f in vitez/*.php; do php -l "$f"; done
+          node -e "JSON.parse(require('fs').readFileSync('vitez/grad.json','utf8'))"
+      - name: Lozinke ne smiju u Git
+        run: |
+          if git ls-files | grep -E '(^|/)podesavanja\.php$|^vitez/podaci/'; then
+            echo "::error::podesavanja.php i podaci/ ne idu u Git."; exit 1
+          fi
+
+  objava:
+    needs: provjera
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # FTP podaci su u okruženju "cpanel", koje smije koristiti samo grana main
+    environment: cpanel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jesu li podaci za cPanel upisani
+        id: ftp
+        env:
+          S: ${{ secrets.FTP_SERVER }}
+          U: ${{ secrets.FTP_USERNAME }}
+          P: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          if [ -z "$S" ] || [ -z "$U" ] || [ -z "$P" ]; then
+            echo "::warning::Web nije ažuriran. Dodaj FTP_SERVER, FTP_USERNAME i FTP_PASSWORD u Settings > Environments > cpanel."
+            echo "ima=ne" >> "$GITHUB_OUTPUT"
+          else
+            echo "ima=da" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prebaci promijenjene fajlove na cPanel
+        if: steps.ftp.outputs.ima == 'da'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./vitez/
+          # FTP nalog je vezan za folder public_html/vitez, zato je odredište njegov početni folder
+          server-dir: ./

@@ -1,0 +1,10 @@
+DirectoryIndex index.html
+Options -Indexes
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html application/javascript text/javascript application/json
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.(js|json|html)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>

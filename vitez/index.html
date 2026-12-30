@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="bs"><head><meta charset="utf-8"><title>Vitez 3D</title>
+<meta name="description" content="3D igra u pregledniku: slobodno kretanje kroz grad Vitez u Bosni i Hercegovini. Igrač pravi lika, hoda, trči, vozi bicikl ili auto pravim ulicama, sreće druge posjetioce, dopisuje se i razgovara glasom s njima, ulazi u kafiće i igra pikado 301. Otvoreni svijet nalik na GTA Online, ali samo kretanje i druženje. Open-world town walk, multiplayer, chat.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{--plate:#14498f;--ink:#152238;--roof:#c8412b;--paper:#fff;--soft:#e8edf4;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;color-scheme:light;background:#a9cbe6;color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;border-radius:8px}
+:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0}
+.main{background:var(--roof);color:#fff;font-weight:600;padding:0 18px}.sec{background:var(--soft);padding:0 14px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#start{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + var(--t)) 12px calc(14px + var(--b));overflow:auto;touch-action:pan-y}
+#card{width:min(430px,100%);background:var(--paper);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px #0b1c3a55;margin-top:auto}
+.plate{background:var(--plate);color:#fff;padding:14px 18px 15px;box-shadow:inset 0 0 0 4px var(--plate),inset 0 0 0 6px #fff;border-radius:14px 14px 0 0}
+.plate h1{font-size:46px}.plate p{margin:3px 0 0}
+#card form{padding:14px 18px 18px;display:grid;gap:11px}
+#card input{width:100%;height:46px;border:2px solid #b9c5d6;border-radius:8px;padding:0 12px;font-size:17px;user-select:text;-webkit-user-select:text}
+.row{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px}.sw{display:flex;gap:4px;flex-wrap:wrap}
+.sw button{flex:0 0 38px;height:44px;min-height:44px;background:none;padding:4px}.sw i{display:block;height:100%;border-radius:7px;border:2px solid #0002}.sw [aria-pressed=true] i{border-color:var(--ink);box-shadow:inset 0 0 0 2px #fff}
+.sw.tx button{flex:1 1 60px;background:var(--soft);font-size:15px;padding:0 6px}.sw.tx [aria-pressed=true]{background:var(--plate);color:#fff}
+#go{height:52px;font-size:19px}.small{font-size:13px;color:#4a586e;margin:0}.small a{color:inherit}
+#bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}#bar i{display:block;height:100%;width:3%;background:var(--plate);transition:width .3s}
+</style></head><body>
+<canvas id="c" aria-label="3D prikaz Viteza"></canvas><div id="tags"></div>
+<section id="start"><div id="card"><div class="plate"><h1>Vitez</h1><p>Prošetaj gradom i sretni nekoga.</p></div>
+<form id="f"><input id="name" maxlength="16" placeholder="Tvoj nadimak" aria-label="Nadimak" autocomplete="off">
+<div class="row"><span>Jakna</span><div class="sw" id="s-j"></div></div><div class="row"><span>Hlače</span><div class="sw" id="s-p"></div></div><div class="row"><span>Koža</span><div class="sw" id="s-s"></div></div><div class="row"><span>Kosa</span><div class="sw tx" id="s-h"></div></div>
+<div id="bar"><i></i></div><button class="main" id="go" disabled>Učitavam grad</button>
+<p class="small">Ulice i zgrade: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Centar je rađen prema snimcima iz zraka, ostalo je procjena. Imena i položaji kafića: Google Maps. Unutrašnjost, osoblje i pikado su izmišljeni.</p></form></div></section>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud button,#hud .panel{pointer-events:auto}
+#mini{position:absolute;left:calc(12px + var(--l));top:calc(12px + var(--t));width:112px;height:112px;min-height:0;padding:0;border-radius:50%;border:4px solid #fff;overflow:hidden;box-shadow:0 3px 12px #0004;background:#cfd8cf}#mini canvas{width:100%;height:100%;display:block}
+#street{position:absolute;left:calc(134px + var(--l));top:calc(14px + var(--t));background:var(--plate);color:#fff;border-radius:6px;box-shadow:inset 0 0 0 2px var(--plate),inset 0 0 0 3px #fff;padding:7px 13px;font:600 18px/1.15 "Barlow Condensed",sans-serif;max-width:calc(100% - 204px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#seen{position:absolute;left:calc(134px + var(--l));top:calc(60px + var(--t));color:#fff;text-shadow:0 1px 3px #000a;font-weight:600;font-size:14px}
+#top{position:absolute;right:calc(12px + var(--r));top:calc(12px + var(--t));display:grid;gap:8px}
+.ic{width:48px;height:48px;background:#fffffff0;border-radius:12px;box-shadow:0 2px 8px #0003;display:grid;place-items:center;padding:0;position:relative}.ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ic[aria-pressed=true]{background:var(--plate);color:#fff}
+.ic b{position:absolute;right:-4px;top:-5px;min-width:21px;height:21px;border-radius:11px;background:var(--roof);color:#fff;font-size:13px;line-height:21px;padding:0 5px}
+#acts{position:absolute;right:calc(14px + var(--r));bottom:calc(16px + var(--b));display:grid;grid-template-columns:repeat(2,62px);gap:10px}#acts .ic{width:62px;height:62px;border-radius:50%}#acts #b-mic{grid-column:2;touch-action:none;-webkit-touch-callout:none}#acts #b-mic[aria-pressed=true]{background:var(--roof)}.tag.gov b::after{content:" govori";font-weight:500}.tag.gov b{outline:3px solid #ffd23e}#acts .ic svg{width:29px;height:29px}
+#joy{position:absolute;width:116px;height:116px;border-radius:50%;background:#ffffff38;border:2px solid #ffffffa0;left:calc(22px + var(--l));bottom:calc(24px + var(--b))}#joy i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:#ffffffe0;box-shadow:0 2px 6px #0004}
+#log{position:absolute;left:calc(12px + var(--l));top:calc(136px + var(--t));width:min(330px,68%);display:grid;gap:4px;font-size:15px}#log p{margin:0;background:#0c1a30b8;color:#fff;border-radius:7px;padding:4px 9px;overflow-wrap:anywhere;width:fit-content;max-width:100%}#log b{font-weight:600}
+#talk{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(172px + var(--b));box-shadow:0 3px 12px #0005;height:48px;white-space:nowrap}
+#chat{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:10px 12px calc(10px + var(--b));display:flex;gap:8px;box-shadow:0 -4px 20px #0003;flex-wrap:wrap}#chat input{flex:1 1 150px;height:46px;border:2px solid #b9c5d6;border-radius:8px;padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text}
+#chat .q{flex:1 0 100%;display:flex;gap:6px;overflow-x:auto;touch-action:pan-x}#chat .q button{flex:none;background:var(--soft);padding:0 13px}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 20px));max-height:calc(100% - 24px - var(--t) - var(--b));overflow:auto;background:#fff;border-radius:14px;padding:14px 16px 16px;box-shadow:0 18px 60px #0007;touch-action:pan-y}
+.panel header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.panel h2{font-size:27px}.panel p{margin:6px 0}
+#kmh{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(112px + var(--b));color:#fff;text-shadow:0 1px 5px #000b;font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#dart{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--b));width:min(440px,calc(100% - 24px));background:#fff;border-radius:14px;padding:10px 12px 12px;box-shadow:0 6px 26px #0006;pointer-events:auto}#dart p{margin:6px 0 9px;font-size:15px}#ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}#ds div{background:var(--soft);border-radius:8px;padding:5px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ds div.on{background:var(--plate);color:#fff}#ds b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.dr{display:grid;grid-template-columns:96px 1fr;gap:8px}#dt{height:60px;font-size:19px;touch-action:none}#dt:disabled{opacity:.45}
+#mapbox{position:relative;border-radius:8px;overflow:hidden;background:#d5dccb}#mapbox canvas{width:100%;display:block;touch-action:pan-y}
+.li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #dde4ee}.li span{flex:1}.li button{padding:0 12px}
+.tag{display:none;position:fixed;left:0;top:0;pointer-events:none;text-align:center;width:220px;margin-left:-110px;will-change:transform}.tag b{display:inline-block;font-weight:600;font-size:14px;color:#fff;text-shadow:0 0 3px #000,0 1px 4px #000}.tag q{quotes:none;display:block;width:fit-content;max-width:210px;margin:0 auto 3px;background:#fff;border-radius:10px;padding:5px 10px;font-size:15px;line-height:1.25;overflow-wrap:anywhere;box-shadow:0 2px 8px #0004}.tag.pl b{background:var(--plate);padding:3px 9px;border-radius:5px;text-shadow:none}.tag.wp b{background:var(--roof);padding:4px 10px;border-radius:14px;text-shadow:none}
+@media(min-width:760px) and (pointer:fine){#joy{display:none}#talk{bottom:60px}#start{justify-content:flex-start;align-items:center;padding-left:6vw}#card{margin:auto 0}}
+</style>
+<div id="hud" hidden>
+<button id="mini" aria-label="Otvori kartu"><canvas width="224" height="224"></canvas></button><div id="street">Gradski park</div><div id="seen"></div>
+<div id="top"><button class="ic" id="b-ppl" aria-label="Ljudi u gradu"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/></svg><b id="cnt" hidden></b></button>
+<button class="ic" id="b-day" aria-label="Doba dana"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+<button class="ic" id="b-snow" aria-label="Snijeg" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10M9.500 3.500L12 6l2.500-2.500M9.500 20.500L12 18l2.500 2.500"/></svg></button>
+<button class="ic" id="b-cam" aria-label="Udaljenost kamere"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button></div>
+<div id="log" aria-live="polite"></div><button id="talk" class="main" hidden></button><div id="joy"><i></i></div>
+<div id="dart" hidden><div id="ds"></div><p id="dh"></p><div class="dr"><button id="dx" class="sec">Završi</button><button id="dt" class="main">Drži pa pusti</button></div></div>
+<div id="kmh" hidden>0 km/h</div>
+<div id="acts"><button class="ic" id="b-mic" aria-label="Drži i govori" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5 11.500a7 7 0 0014 0M12 18.500V22M8.500 22h7"/></svg></button><button class="ic" id="b-wave" aria-label="Mahni"><svg viewBox="0 0 24 24"><path d="M7 12V6a1.500 1.500 0 013 0v5-7a1.500 1.500 0 013 0v7-6a1.500 1.500 0 013 0v8l1-2a1.500 1.500 0 012.700 1.300L17 19c-1 2-2.500 3-5 3-4 0-6-2.500-6.500-6L4 12.500A1.500 1.500 0 017 12z"/></svg></button>
+<button class="ic" id="b-chat" aria-label="Napiši poruku"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H11l-5 4v-4H3z"/></svg></button>
+<button class="ic" id="b-sir" aria-label="Sirena" hidden><svg viewBox="0 0 24 24"><path d="M3 10v4h4l6 4V6l-6 4zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"/></svg></button><button class="ic" id="b-rad" aria-label="Radio: ganga" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="8.500" cy="14" r="2.500"/><path d="M14 12h4M14 16h4M6 8l10-5"/></svg></button>
+<button class="ic" id="b-bike" aria-label="Bicikl" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5.500" cy="16" r="3.500"/><circle cx="18.500" cy="16" r="3.500"/><path d="M5.500 16L9 9h6l3.500 7M9 9l3.500 7H5.500M12.500 16L15 9l-1-3h3M7.500 7h3"/></svg></button>
+<button class="ic" id="b-jump" aria-label="Skoči"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button></div>
+<form id="chat" class="panel" style="transform:none;top:auto;width:auto;max-height:none;border-radius:0" hidden><div class="q"></div><input id="msg" maxlength="140" placeholder="Napiši poruku" aria-label="Poruka" autocomplete="off"><button type="button" class="sec" id="scope">Blizu mene</button><button class="main">Pošalji</button></form>
+<div id="p-map" class="panel" hidden><header><h2>Karta grada</h2><button class="sec" data-x>Zatvori</button></header><div id="mapbox"><canvas></canvas></div><div id="plist"></div></div>
+<div id="p-ppl" class="panel" hidden><header><h2>Ljudi u gradu</h2><button class="sec" data-x>Zatvori</button></header><p id="net"></p><div id="people"></div><p><button class="sec" id="b-cuj">Isključi glasove</button></p></div>
+<form id="p-loz" class="panel" hidden><header><h2>Lozinka za ulaz</h2></header><input id="loz" type="password" aria-label="Lozinka" style="width:100%;height:46px;font-size:16px;padding:0 12px;border:2px solid #b9c5d6;border-radius:8px"><p><button class="main">Uđi</button></p></form>
+<div id="p-npc" class="panel" style="top:auto;bottom:calc(16px + var(--b));transform:translateX(-50%)" hidden><header><h2 id="nn"></h2><button class="sec" data-x>Zatvori</button></header><p id="nt"></p><div id="nq" style="display:grid;gap:7px"></div></div>
+</div>
+<script src="three.min.js"></script>
+<script src="mreza.js"></script><script src="svijet.js"></script><script src="kafici.js"></script><script src="igra.js"></script>
+</body></html>
