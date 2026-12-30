@@ -8,3 +8,8 @@ AddOutputFilterByType DEFLATE text/html application/javascript text/javascript a
 Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>
+<IfModule mod_alias.c>
+# skriveni i pomoćni fajlovi se ne prikazuju posjetiocima
+RedirectMatch 404 /\.(?!well-known)
+RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php)$
+</IfModule>
