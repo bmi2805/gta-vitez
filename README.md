@@ -29,7 +29,7 @@ Otvori `http://localhost:8000/vitez/`. Za probu s dva igrača otvori isti link u
 
 Laki prvi zadaci: nove rečenice stanovnika (`REC` i `ODG` u `igra.js`), brzi pozdravi (`BRZ`), boje odjeće (`JJ`, `PP`), novi kafić (`KAF` u `kafici.js`), nova mjesta (`MJESTA` u `svijet.js`).
 
-Pravu gangu dodaješ tako što snimak nazoveš `ganga.mp3` i staviš u folder `vitez`. Koristi samo snimak za koji imaš dozvolu.
+Radio stanice su u `vitez/radio.js`. Novu dodaješ kao novi red s imenom i `https` adresom zvaničnog prenosa.
 
 ## Kako promjena dođe na web
 
