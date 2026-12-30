@@ -61,6 +61,12 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | --- | --- |
 | Grad: zgrade, kafići, znamenitosti | `svijet.js`, `kafici.js` |
 | Radio stanice | `radio.js` |
+| Košarka, penali, trka, skrivača | `sport.js` |
+| Meni, svoj lik, pokreti, suvozač, slika, rang-lista, zadatak dana, vrijeme | `dodaci.js` |
+| Doček Nove godine i vatromet | `docek.js` (za probu van sezone dodaj `?docek` na adresu) |
+| Etno selo Čardaci | `cardaci.js` |
+| Riječi koje se kriju u porukama | `psovke.php` |
+| Admin stranica | `admin.php` (lozinka je samo na serveru) |
 | Igra: auto, likovi, pikado | `igra.js` |
 | Čovječe, ne ljuti se i turnir u pikadu | `igre.js` |
 | Izgled: meni, dugmad, tekstovi | `index.html` |
