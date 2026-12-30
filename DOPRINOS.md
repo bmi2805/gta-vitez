@@ -63,6 +63,10 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Radio stanice | `radio.js` |
 | Košarka, penali, trka, skrivača | `sport.js` |
 | Meni, svoj lik, pokreti, suvozač, slika, rang-lista, zadatak dana, vrijeme | `dodaci.js` |
+| Marke, prodavnica, vozila, pas, blago, taksi, Fićo, priče o mjestima | `ekonomija.js` |
+| Sedmični događaji (dan, vrijeme, naziv) | `dogadjaji.js` |
+| Kviz (pitanja su na vrhu) i bilijar | `kviz.js` |
+| Stan i namještaj | `stan.js` |
 | Doček Nove godine i vatromet | `docek.js` (za probu van sezone dodaj `?docek` na adresu) |
 | Etno selo Čardaci | `cardaci.js` |
 | Riječi koje se kriju u porukama | `psovke.php` |
