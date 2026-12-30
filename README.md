@@ -33,17 +33,12 @@ Pravu gangu dodaješ tako što snimak nazoveš `ganga.mp3` i staviš u folder `v
 
 ## Kako promjena dođe na web
 
-Niko ne mijenja `main` direktno. Uvijek ide ovim redom:
+1. svi rade na grani `razvoj`
+2. kad neko pusha, GitHub provjeri kod i otvori prijedlog za spajanje
+3. neko iz ekipe klikne **Merge pull request**
+4. igra na webu se sama ažurira, obično za minut-dva
 
-1. napraviš svoju granu
-2. otvoriš pull request
-3. GitHub sam provjeri ima li grešaka u kodu
-4. vlasnik pregleda i klikne **Merge**
-5. igra na webu se sama ažurira, obično za minut-dva
-
-Dok pull request nije spojen, na webu se ništa ne mijenja. Komande korak po korak su u [DOPRINOS.md](DOPRINOS.md).
-
-Objavu podešava samo vlasnik. Za razvoj ti ne trebaju nikakve lozinke ni pristup serveru: sve probaš kod sebe.
+Dok se ne klikne Merge, na webu se ništa ne mijenja. Komande su u [DOPRINOS.md](DOPRINOS.md).
 
 ## Karta i prava
 
