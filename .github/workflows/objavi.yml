@@ -2,7 +2,7 @@ name: Provjeri i objavi
 
 on:
   push:
-    branches: [main]
+    branches: [main, razvoj]
   pull_request:
   workflow_dispatch:
 
@@ -60,3 +60,27 @@ jobs:
           protocol: ftps
           local-dir: ./vitez/
           server-dir: ./
+
+  # Kad neko pusha na razvoj, sam se otvori prijedlog za spajanje u main (ako već nije otvoren)
+  predlozi-spajanje:
+    needs: provjera
+    if: github.ref == 'refs/heads/razvoj' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Otvori pull request razvoj -> main
+        run: |
+          if [ "$(gh pr list -R "$REPO" --head razvoj --base main --state open --json number --jq length)" != "0" ]; then
+            echo "Pull request je već otvoren i sam se dopunio."; exit 0
+          fi
+          if [ "$(gh api "repos/$REPO/compare/main...razvoj" --jq .ahead_by)" = "0" ]; then
+            echo "Nema novih promjena."; exit 0
+          fi
+          gh pr create -R "$REPO" --head razvoj --base main --title "Nova verzija igre" \
+            --body "Kad je kvačica zelena, klikni **Merge pull request**. Igra na webu se onda sama ažurira. Granu razvoj ne briši." \
+            || echo "::warning::Otvori ga ručno: https://github.com/$REPO/compare/main...razvoj"
