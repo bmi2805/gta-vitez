@@ -15,5 +15,5 @@ window.NOVAC.cuvaj()}
 const paket=()=>{let u='';try{u=localStorage.vitezId||''}catch{}const n=N(),q=window.__na?.nal;return{a:'s_javi',u,n:IG.me.n,na:q?.ime||'',t:q?.t||'',ack:n.adm||0,d:{k:n.k,kup:n.kup,auto:n.auto||null,g:IG.uk({x:IG.P().x,z:IG.P().z})?.n||''}}};
 async function posalji(){if(radi||document.hidden||IG.$('hud').hidden||!IG.P())return;radi=true;zad=Date.now();try{const o=await window.SERVER.zahtjev(paket());if(Array.isArray(o.c)&&o.c.length){o.c.forEach(primijeni);zad=0;await window.SERVER.zahtjev(paket());zad=Date.now();window.__na?.cuvaj()}}catch{}radi=false}
 setInterval(()=>{if(Date.now()-zad>45000)posalji()},2500);addEventListener('pagehide',()=>{if(zad)window.SERVER.zahtjev(paket(),1)});
-window.__st={posalji:()=>{zad=0;return posalji()}};
+window.__sj={posalji:()=>{zad=0;return posalji()}};
 }
