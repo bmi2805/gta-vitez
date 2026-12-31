@@ -2,7 +2,7 @@
 // Nalozi, oglasna ploča i duh trke. Poziva ga api.php, koji već drži zaključan folder „podaci“.
 if (!defined('MAX_IGRACA')) { http_response_code(404); exit; }
 function citaj_f($f) { $p = FOLDER . '/' . $f; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen(ZAGLAVLJE)), true) : null; return is_array($d) ? $d : []; }
-function pisi_f($f, $d) { return file_put_contents(FOLDER . '/' . $f, ZAGLAVLJE . json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false; }
+function pisi_f($f, $d) { return upisi(FOLDER . '/' . $f, json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)); }
 function dodatno($r, $adr, $sad, $so) {
   $sta = $r['a'] ?? ''; $tx = fn($k, $n) => is_string($r[$k] ?? null) ? trim(mb_substr($r[$k], 0, $n, 'UTF-8')) : '';
   // brojač po adresi: najviše $n puta u $sek sekundi

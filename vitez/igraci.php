@@ -7,15 +7,47 @@ const AUTA_IME = ['Kompakt', 'Sportska limuzina', 'Velika limuzina', 'Karavan', 
 const FELGE_IME = [1 => 'Krakovi', 2 => 'Pune crne', 3 => 'Mrežica', 4 => 'Zlatne'];
 const STVARI = ['d5' => 'Kruna', 'd6' => 'Zimska kapa', 'd7' => 'Cilindar', 'd8' => 'Slušalice', 'r5' => 'Zlatni dres', 'r6' => 'Dugini dres', 'v1' => 'Kombi', 'v2' => 'Motor', 'v3' => 'Traktor', 'b0x1d5fae' => 'Farba plava', 'b0xc8412b' => 'Farba crvena', 'b0x2f7d4f' => 'Farba zelena', 'b0xe27aa0' => 'Farba roza', 'b0x15171b' => 'Farba crna', 'b0xd9a521' => 'Farba zlatna', 'p1' => 'Smeđi pas', 'p2' => 'Crni pas', 'p3' => 'Bijeli pas'];
 function ig_citaj($f) { $p = FOLDER . '/' . $f; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen(ZAGLAVLJE)), true) : null; return is_array($d) ? $d : []; }
-function ig_pisi($f, $d) { return file_put_contents(FOLDER . '/' . $f, ZAGLAVLJE . json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false; }
-function ig_naredba(&$i, $v, $x) { $i['nk'] = ($i['nk'] ?? 0) + 1; $i['c'][] = [$i['nk'], $v, $x]; $i['c'] = array_slice($i['c'], -60); }
-// samo ono što panel prikazuje, u granicama
-function ig_stanje($d) {
-  $cio = fn($x, $m) => is_int($x) && $x >= 0 && $x <= $m; $o = ['k' => is_numeric($d['k'] ?? null) ? round(max(0, min(1e7, (float)$d['k'])), 2) : 0];
-  $o['kup'] = array_values(array_unique(array_filter(array_slice(is_array($d['kup'] ?? null) ? $d['kup'] : [], 0, 60), fn($x) => is_string($x) && isset(STVARI[$x]))));
-  $a = $d['auto'] ?? null; if (is_array($a) && $cio($a['m'] ?? null, 5)) { $o['auto'] = ['m' => $a['m'], 'ima' => array_values(array_unique(array_filter(is_array($a['ima'] ?? null) ? $a['ima'] : [], fn($x) => $cio($x, 5)))), 'fi' => array_values(array_unique(array_filter(is_array($a['fi'] ?? null) ? $a['fi'] : [], fn($x) => $cio($x, 4)))), 'b' => preg_match('/^#[0-9a-f]{6}$/', (string)($a['b'] ?? '')) ? $a['b'] : '#888888', 't' => is_string($a['t'] ?? null) ? cisti(mb_substr($a['t'], 0, 9, 'UTF-8')) : '']; }
-  $o['g'] = is_string($d['g'] ?? null) ? mb_substr($d['g'], 0, 40, 'UTF-8') : ''; return $o;
+function ig_pisi($f, $d) { $t = json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); if ($t === false) return false; $p = FOLDER . '/' . $f; $n = FOLDER . '/novo.tmp.php'; $t = ZAGLAVLJE . $t; return file_put_contents($n, $t) === strlen($t) && rename($n, $p); }
+// Cijene iste kao u igri: ekonomija.js (ROBA), garaza.js (CIJ, FEL) i stan.js (NAM). Naplaćuje se po ovom spisku.
+const CIJENE = ['d5' => 40, 'd6' => 10, 'd7' => 25, 'd8' => 15, 'r5' => 30, 'r6' => 20, 'v1' => 40, 'v2' => 60, 'v3' => 50, 'b0x1d5fae' => 10, 'b0xc8412b' => 10, 'b0x2f7d4f' => 10, 'b0xe27aa0' => 10, 'b0x15171b' => 15, 'b0xd9a521' => 50, 'p1' => 30, 'p2' => 30, 'p3' => 30,
+  'a0' => 60, 'a1' => 140, 'a2' => 160, 'a3' => 70, 'a4' => 110, 'a5' => 25, 'f1' => 10, 'f2' => 15, 'f3' => 20, 'f4' => 35,
+  's0_1' => 3, 's0_2' => 3, 's0_3' => 3, 's1_1' => 15, 's2_1' => 12, 's2_2' => 25, 's3_1' => 10, 's3_2' => 30, 's4_1' => 6, 's4_2' => 6, 's5_1' => 8, 's6_1' => 5, 's7_1' => 10, 's8_1' => 12, 's9_1' => 20, 's10_1' => 5, 's11_1' => 10];
+const UVOZ_DO = '2027-01-31'; // do tada server jednom preuzima ono što je igrač već imao na telefonu
+function ig_novo() { return ['k' => 5, 'im' => [], 'pas' => 0, 'boja' => null, 'l' => array_fill(0, 12, 0), 'po' => false, 'adr' => 0, 'm' => null, 'b' => '#c9ccd0', 'f' => 0, 't' => '']; }
+function ig_tab() { $s = 'AEJKMOT'; $r = fn() => random_int(0, 9); return $s[random_int(0, 6)] . $r() . $r() . '-' . $s[random_int(0, 6)] . '-' . $r() . $r() . $r(); }
+function ig_dodaj(&$s, $id) { if (!isset(CIJENE[$id]) || in_array($id, $s['im'], true)) return false; $s['im'][] = $id; if ($id[0] === 'a' && $s['m'] === null) { $s['m'] = (int)substr($id, 1); if ($s['t'] === '') $s['t'] = ig_tab(); } return true; }
+function ig_skini(&$s, $id) { $s['im'] = array_values(array_filter($s['im'], fn($x) => $x !== $id)); ig_sredi($s); }
+// ništa ne može biti u upotrebi ako ga igrač nema
+function ig_sredi(&$s) {
+  $ima = fn($x) => in_array($x, $s['im'], true); if ($s['pas'] && !$ima('p' . $s['pas'])) $s['pas'] = 0; if ($s['boja'] !== null && !$ima('b0x' . sprintf('%06x', $s['boja']))) $s['boja'] = null;
+  if ($s['m'] === null || !$ima('a' . $s['m'])) { $s['m'] = null; foreach ($s['im'] as $x) if ($x[0] === 'a') { $s['m'] = (int)substr($x, 1); break; } } if ($s['f'] && !$ima('f' . $s['f'])) $s['f'] = 0;
+  foreach ($s['l'] as $i => $v) if ($v && !$ima('s' . $i . '_' . $v)) $s['l'][$i] = 0;
 }
+// izgled bira igrač, ali samo od onoga što ima
+function ig_izgled(&$s, $o) {
+  if (!is_array($o)) return; $cio = fn($x, $m) => is_int($x) && $x >= 0 && $x <= $m;
+  if ($cio($o['pas'] ?? null, 3)) $s['pas'] = $o['pas']; if (array_key_exists('boja', $o)) $s['boja'] = $cio($o['boja'], 0xffffff) ? $o['boja'] : null;
+  if (is_array($o['l'] ?? null)) for ($i = 0; $i < 12; $i++) $s['l'][$i] = $cio($o['l'][$i] ?? null, 3) ? $o['l'][$i] : 0;
+  $s['po'] = ($o['po'] ?? false) === true; if ($cio($o['adr'] ?? null, 47)) $s['adr'] = $o['adr'];
+  if ($cio($o['m'] ?? null, 5) && in_array('a' . $o['m'], $s['im'], true)) $s['m'] = $o['m']; if ($cio($o['f'] ?? null, 4)) $s['f'] = $o['f'];
+  if (is_string($o['b'] ?? null) && preg_match('/^#[0-9a-f]{6}$/', $o['b'])) $s['b'] = $o['b']; if (is_string($o['t'] ?? null) && $o['t'] !== '') $s['t'] = cisti(mb_substr($o['t'], 0, 9, 'UTF-8')); ig_sredi($s);
+}
+// naredbe iz panela; za igrača se čuvaju i kao obavijest
+function ig_primijeni(&$s, $v, $x) {
+  if ($v === 'k') $s['k'] = round(max(0, (float)$x), 2); if ($v === 'd') $s['k'] = round(max(0, $s['k'] + (float)$x), 2);
+  $p = ['o' => '', 'ao' => 'a', 'fo' => 'f'][$v] ?? null; if ($p !== null) ig_dodaj($s, $p . $x); $p = ['u' => '', 'au' => 'a', 'fu' => 'f'][$v] ?? null; if ($p !== null) ig_skini($s, $p . $x);
+}
+function ig_naredba(&$i, $v, $x) { $i['nk'] = ($i['nk'] ?? 0) + 1; $i['c'][] = [$i['nk'], $v, $x]; $i['c'] = array_slice($i['c'], -60); if (isset($i['s'])) { ig_primijeni($i['s'], $v, $x); $i['sv'] = ($i['sv'] ?? 0) + 1; } }
+function ig_uvoz($u, $staro) {
+  $s = ig_novo(); if (!is_array($u) || date('Y-m-d') > UVOZ_DO) return $s; $s['k'] = is_numeric($u['k'] ?? null) ? round(max(0, min((float)$u['k'], max(500, (float)($staro['k'] ?? 0)))), 2) : 5;
+  foreach (array_slice(is_array($u['im'] ?? null) ? $u['im'] : [], 0, 80) as $x) if (is_string($x)) ig_dodaj($s, $x); return $s;
+}
+// za panel: isti oblik i za stare i za nove kartone
+function ig_pregled($i) {
+  if (!isset($i['s'])) return $i['d'] ?? []; $s = $i['s']; $b = fn($p) => array_values(array_map(fn($x) => (int)substr($x, 1), array_filter($s['im'], fn($x) => $x[0] === $p)));
+  return ['k' => $s['k'], 'kup' => array_values(array_filter($s['im'], fn($x) => isset(STVARI[$x]))), 'auto' => $s['m'] === null ? null : ['m' => $s['m'], 'ima' => $b('a'), 'fi' => $b('f'), 'b' => $s['b'], 't' => $s['t']], 'g' => $i['g'] ?? ''];
+}
+function ig_nadji($ja) { foreach (glob(FOLDER . '/i_*.php') ?: [] as $p) { $i = ig_citaj(basename($p)); if (($i['ja'] ?? '') === $ja) return [basename($p), $i]; } return null; }
 function ig_javi($r, $ja, $adr, $sad, &$s, $put) {
   $uid = $r['u'] ?? ''; if (!is_string($uid) || !preg_match('/^[a-f0-9]{32}$/', $uid)) kraj(400, ['g' => 'neispravno']);
   $kl = substr(hash_hmac('sha256', 'i' . $uid, $s['so']), 0, 16); $f = 'i_' . $kl . '.php'; $i = ig_citaj($f); $t = (int)$sad;
@@ -27,10 +59,39 @@ function ig_javi($r, $ja, $adr, $sad, &$s, $put) {
   $i['n'] = is_string($r['n'] ?? null) && trim($r['n']) !== '' ? cisti(mb_substr(trim($r['n']), 0, 16, 'UTF-8')) : 'Gost'; $i['ja'] = $ja;
   // nalog se prikaže samo ako je igrač stvarno prijavljen
   $i['nal'] = ''; if (is_string($r['na'] ?? null) && is_string($r['t'] ?? null) && $r['na'] !== '') { $n = ig_citaj('n_' . substr(hash_hmac('sha256', mb_strtolower($r['na'], 'UTF-8'), $s['so']), 0, 32) . '.php'); $th = hash('sha256', $r['t']); foreach ($n['t'] ?? [] as $x) if (hash_equals($x, $th)) $i['nal'] = $n['ime']; }
-  if (is_array($r['d'] ?? null)) $i['d'] = ig_stanje($r['d']);
+  $i['g'] = is_string($r['g'] ?? null) ? mb_substr($r['g'], 0, 40, 'UTF-8') : '';
+  $dev = is_string($r['dev'] ?? null) && preg_match('/^[a-f0-9]{8}$/', $r['dev']) ? $r['dev'] : 'x'; $odb = []; $gran = false; $E = array_slice(is_array($r['e'] ?? null) ? $r['e'] : [], 0, 200);
+  if (!isset($r['dev'])) kraj(200, ['c' => []]); // stara verzija igre u otvorenom prozoru
+  $ack = (int)($r['ack'] ?? 0); $i['c'] = array_values(array_filter($i['c'] ?? [], fn($c) => $c[0] > $ack));
+  // izgled s telefona važi samo ako je telefon već preuzeo zadnju izmjenu sa servera
+  $isto = !isset($i['s']) || ($r['sv'] ?? -1) === ($i['sv'] ?? 0);
+  if (!isset($i['s'])) {
+    $i['s'] = ($r['srv'] ?? 0) === 1 && !isset($i['d']) ? ig_novo() : ig_uvoz($r['uvoz'] ?? null, $i['d'] ?? []); foreach ($i['c'] ?? [] as $c) ig_primijeni($i['s'], $c[1], $c[2]); unset($i['d']);
+    foreach ($E as $x) if (is_int($x[0] ?? null)) $i['es'][$dev] = max($i['es'][$dev] ?? 0, $x[0]);
+  }
+  $S = &$i['s']; $dan = date('Y-m-d', $t); if (($i['z_d'][0] ?? '') !== $dan) $i['z_d'] = [$dan, 0]; $kredit = 0; $max = defined('DNEVNA_ZARADA') ? DNEVNA_ZARADA : 200;
+  foreach ($E as $x) {
+    if (!is_array($x) || !is_int($x[0] ?? null) || $x[0] <= ($i['es'][$dev] ?? 0)) continue; $i['es'][$dev] = $x[0];
+    if (($x[1] ?? '') === 'd' && is_numeric($x[2] ?? null)) {
+      $v = round((float)$x[2], 2); if ($v < 0) { $v = min(-$v, $S['k']); $S['k'] = round($S['k'] - $v, 2); $kredit += $v; continue; }
+      $v = min($v, 60); $sm = max(0, $max - $i['z_d'][1]); if ($v > $sm) { $v = $sm; $gran = true; } $i['z_d'][1] = round($i['z_d'][1] + $v, 2); $S['k'] = round($S['k'] + $v, 2);
+    } elseif (($x[1] ?? '') === '+' && is_string($x[2] ?? null) && isset(CIJENE[$x[2]]) && !in_array($x[2], $S['im'], true)) {
+      $c = CIJENE[$x[2]]; $pl = min($kredit, $c); $kredit -= $pl; if ($c - $pl > $S['k'] + .001) { $S['k'] = round($S['k'] + $pl, 2); $odb[] = $x[2]; } else { $S['k'] = round($S['k'] - ($c - $pl), 2); ig_dodaj($S, $x[2]); }
+    }
+  }
+  $i['es'] = array_slice($i['es'] ?? [], -10, null, true); if ($isto) ig_izgled($S, $r['iz'] ?? null); unset($S);
+  $q = $r['pon'] ?? null; if (is_array($q) && is_string($q['g'] ?? null) && preg_match('/^[a-z0-9]{4,12}$/', $q['g']) && isset(STVARI[$q['r'] ?? '']) && is_int($q['c'] ?? null) && $q['c'] >= 1 && $q['c'] <= 500 && in_array($q['r'], $i['s']['im'], true)) $i['pon'] = ['g' => $q['g'], 'r' => $q['r'], 'c' => $q['c']]; else unset($i['pon']);
   $raz = $t - $i['zad']; if ($raz > 0 && $raz < 150) $i['sek'] += $raz;
   // posjete po danu: ista posjeta traje dok nema pauze duže od 10 minuta
   $df = 'dan_' . date('Y-m-d', $t) . '.php'; $dn = ig_citaj($df); $L = $dn[$kl] ?? []; $z = count($L) - 1;
   if ($z >= 0 && $t - $L[$z][1] < 600) $L[$z][1] = $t; else { $L[] = [$t, $t]; if ($raz >= 600) $i['pos']++; } $dn[$kl] = array_slice($L, -40); ig_pisi($df, $dn);
-  $i['zad'] = $t; $ack = (int)($r['ack'] ?? 0); $i['c'] = array_values(array_filter($i['c'] ?? [], fn($c) => $c[0] > $ack)); ig_pisi($f, $i); kraj(200, ['c' => $i['c']]);
+  $i['zad'] = $t; ig_pisi($f, $i); kraj(200, ['c' => $i['c'], 's' => $i['s'], 'sv' => $i['sv'] ?? 0, 'es' => $i['es'][$dev] ?? 0, 'odb' => $odb, 'gran' => $gran ? $max : 0]);
+}
+// kupovina na pijaci: stvar i marke mijenjaju vlasnika odjednom
+function ig_kupi($r, $ja, $sad, $s) {
+  $uid = $r['u'] ?? ''; if (!is_string($uid) || !preg_match('/^[a-f0-9]{32}$/', $uid)) kraj(400, ['g' => 'neispravno']);
+  $f = 'i_' . substr(hash_hmac('sha256', 'i' . $uid, $s['so']), 0, 16) . '.php'; $k = ig_citaj($f); $o = is_string($r['o'] ?? null) ? $r['o'] : ''; $P = isset($s['i'][$o]) ? ig_nadji($o) : null;
+  if (!isset($k['s']) || !$P || $P[0] === $f || !isset($P[1]['s'], $P[1]['pon']) || $P[1]['pon']['g'] !== ($r['g'] ?? '')) kraj(409, ['g' => 'Ta ponuda više ne važi.']);
+  [$pf, $p] = $P; $q = $p['pon']; if (!in_array($q['r'], $p['s']['im'], true)) kraj(409, ['g' => 'Prodavač to više nema.']); if (in_array($q['r'], $k['s']['im'], true)) kraj(409, ['g' => 'To već imaš.']); if ($k['s']['k'] < $q['c']) kraj(409, ['g' => 'Nemaš dovoljno maraka.']);
+  $k['s']['k'] = round($k['s']['k'] - $q['c'], 2); ig_dodaj($k['s'], $q['r']); $p['s']['k'] = round($p['s']['k'] + $q['c'], 2); ig_skini($p['s'], $q['r']); unset($p['pon']); ig_pisi($f, $k); ig_pisi($pf, $p); kraj(200, ['ok' => 1]);
 }

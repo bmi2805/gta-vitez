@@ -6,6 +6,7 @@ $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.p
 if (!is_array($pod)) $pod = [];
 define('MAX_IGRACA', (int)($pod['max_igraca'] ?? 40));
 define('MAX_PO_ADRESI', (int)($pod['max_po_adresi'] ?? 12));
+define('DNEVNA_ZARADA', max(1, (int)($pod['dnevna_zarada'] ?? 200)));
 define('LOZINKA', (string)($pod['lozinka'] ?? ''));
 const FOLDER = __DIR__ . '/podaci';
 
@@ -30,6 +31,9 @@ const ZAGLAVLJE = "<?php exit; ?>\n";
 $put = FOLDER . '/stanje.php';
 $s = is_file($put) ? json_decode(substr((string)file_get_contents($put), strlen(ZAGLAVLJE)), true) : null;
 if (!is_array($s) || !isset($s['so'])) $s = ['so' => bin2hex(random_bytes(16)), 'v' => 1, 'n' => 1, 'i' => [], 'm' => []];
+// ključ od kojeg zavise svi kartoni i nalozi ima svoj fajl, da ne nestane ako se stanje.php pokvari
+$kf = FOLDER . '/kljuc.php'; $kk = is_file($kf) ? trim(substr((string)file_get_contents($kf), strlen(ZAGLAVLJE))) : '';
+if (preg_match('/^[a-f0-9]{32}$/', $kk)) $s['so'] = $kk; elseif (!upisi($kf, $s['so'])) kraj(500, ['g' => 'folder podaci nije upisiv']);
 $sad = microtime(true);
 $ja = substr(hash_hmac('sha256', $id, $s['so']), 0, 12);
 $adr = substr(hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', $s['so']), 0, 12);
@@ -42,9 +46,12 @@ $s['m'] = array_values(array_filter($s['m'], fn($m) => $sad - $m['t'] < 8));
 
 // --- posebni zahtjevi: nalozi (nadimak i PIN), oglasna ploča i „duh“ najbolje vožnje
 if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $adr, $sad, $s, $put); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_kupi') { require __DIR__ . '/igraci.php'; ig_kupi($u['r'], $ja, $sad, $s); }
 if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $adr, $sad, $s['so']); }
 
-function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['b'] = (object)($s['b'] ?? []); $s['bi'] = (object)($s['bi'] ?? []); file_put_contents($put, ZAGLAVLJE . json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); }
+// prvo novi fajl pa zamjena, da prekid usred upisa ne ostavi pola fajla
+function upisi($p, $t) { $n = $p . '.novo.php'; return $t !== false && file_put_contents($n, ZAGLAVLJE . $t) === strlen(ZAGLAVLJE . $t) && rename($n, $p); }
+function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['b'] = (object)($s['b'] ?? []); $s['bi'] = (object)($s['bi'] ?? []); upisi($put, json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)); }
 if (!empty($u['odlazi'])) { unset($s['i'][$ja]); snimi($put, $s); kraj(200, ['ok' => 1]); }
 
 if (!isset($s['i'][$ja])) {

@@ -83,6 +83,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Etno selo Čardaci | `cardaci.js` |
 | Riječi koje se kriju u porukama | `psovke.php` |
 | Vlasnikov panel: igrači, marke, auta, posjete | `admin.php`, `igraci.php`, u igri `stanje.js` (lozinka je samo na serveru) |
+| Stanje igrača vodi server: marke, stvari, kupovina, pijaca | `igraci.php`, u igri `stanje.js`. Kad mijenjaš ili dodaješ cijenu u igri, promijeni je i u `CIJENE` u `igraci.php` |
 | Igra: auto, likovi, pikado | `igra.js` |
 | Čovječe, ne ljuti se i turnir u pikadu | `igre.js` |
 | Izgled: meni, dugmad, tekstovi | `index.html` |
