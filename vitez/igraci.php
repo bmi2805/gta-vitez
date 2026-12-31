@@ -5,15 +5,15 @@ if (!defined('ZAGLAVLJE')) { http_response_code(404); exit; }
 date_default_timezone_set('Europe/Sarajevo');
 const AUTA_IME = ['Kompakt', 'Sportska limuzina', 'Velika limuzina', 'Karavan', 'Terenac', 'Stari kompakt', 'Kupe', 'Stara limuzina', 'Minibus', 'Pikap', 'Mališan'];
 const FELGE_IME = [1 => 'Krakovi', 2 => 'Pune crne', 3 => 'Mrežica', 4 => 'Zlatne'];
-const STVARI = ['d5' => 'Kruna', 'd6' => 'Zimska kapa', 'd7' => 'Cilindar', 'd8' => 'Slušalice', 'r5' => 'Zlatni dres', 'r6' => 'Dugini dres', 'v1' => 'Kombi', 'v2' => 'Motor', 'v3' => 'Traktor', 'b0x1d5fae' => 'Farba plava', 'b0xc8412b' => 'Farba crvena', 'b0x2f7d4f' => 'Farba zelena', 'b0xe27aa0' => 'Farba roza', 'b0x15171b' => 'Farba crna', 'b0xd9a521' => 'Farba zlatna', 'p1' => 'Smeđi pas', 'p2' => 'Crni pas', 'p3' => 'Bijeli pas'];
+const STVARI = ['d5' => 'Kruna', 'd6' => 'Zimska kapa', 'd7' => 'Cilindar', 'd8' => 'Slušalice', 'r5' => 'Zlatni dres', 'r6' => 'Dugini dres', 'v1' => 'Kombi', 'v2' => 'Motor', 'v3' => 'Traktor', 'b0x1d5fae' => 'Farba plava', 'b0xc8412b' => 'Farba crvena', 'b0x2f7d4f' => 'Farba zelena', 'b0xe27aa0' => 'Farba roza', 'b0x15171b' => 'Farba crna', 'b0xd9a521' => 'Farba zlatna', 'p1' => 'Smeđi pas', 'p2' => 'Crni pas', 'p3' => 'Bijeli pas', 'l1' => 'Metalik lak', 'l2' => 'Mat lak', 'u1' => 'Dvije pruge', 'u2' => 'Široka pruga', 'u3' => 'Bočna linija'];
 function ig_citaj($f) { $p = FOLDER . '/' . $f; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen(ZAGLAVLJE)), true) : null; return is_array($d) ? $d : []; }
 function ig_pisi($f, $d) { $t = json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); if ($t === false) return false; $p = FOLDER . '/' . $f; $n = FOLDER . '/novo.tmp.php'; $t = ZAGLAVLJE . $t; return file_put_contents($n, $t) === strlen($t) && rename($n, $p); }
 // Cijene iste kao u igri: ekonomija.js (ROBA), garaza.js (CIJ, FEL) i stan.js (NAM). Naplaćuje se po ovom spisku.
 const CIJENE = ['d5' => 40, 'd6' => 10, 'd7' => 25, 'd8' => 15, 'r5' => 30, 'r6' => 20, 'v1' => 40, 'v2' => 60, 'v3' => 50, 'b0x1d5fae' => 10, 'b0xc8412b' => 10, 'b0x2f7d4f' => 10, 'b0xe27aa0' => 10, 'b0x15171b' => 15, 'b0xd9a521' => 50, 'p1' => 30, 'p2' => 30, 'p3' => 30,
-  'a0' => 60, 'a1' => 140, 'a2' => 160, 'a3' => 70, 'a4' => 110, 'a5' => 25, 'a6' => 260, 'a7' => 55, 'a8' => 90, 'a9' => 120, 'a10' => 35, 'f1' => 10, 'f2' => 15, 'f3' => 20, 'f4' => 35,
+  'a0' => 60, 'a1' => 140, 'a2' => 160, 'a3' => 70, 'a4' => 110, 'a5' => 25, 'a6' => 260, 'a7' => 55, 'a8' => 90, 'a9' => 120, 'a10' => 35, 'f1' => 10, 'f2' => 15, 'f3' => 20, 'f4' => 35, 'l1' => 20, 'l2' => 30, 'u1' => 10, 'u2' => 10, 'u3' => 8,
   's0_1' => 3, 's0_2' => 3, 's0_3' => 3, 's1_1' => 15, 's2_1' => 12, 's2_2' => 25, 's3_1' => 10, 's3_2' => 30, 's4_1' => 6, 's4_2' => 6, 's5_1' => 8, 's6_1' => 5, 's7_1' => 10, 's8_1' => 12, 's9_1' => 20, 's10_1' => 5, 's11_1' => 10];
 const UVOZ_DO = '2027-01-31'; // do tada server jednom preuzima ono što je igrač već imao na telefonu
-function ig_novo() { return ['k' => 5, 'im' => [], 'pas' => 0, 'boja' => null, 'l' => array_fill(0, 12, 0), 'po' => false, 'adr' => 0, 'm' => null, 'b' => '#c9ccd0', 'f' => 0, 't' => '']; }
+function ig_novo() { return ['k' => 5, 'im' => [], 'pas' => 0, 'boja' => null, 'l' => array_fill(0, 12, 0), 'po' => false, 'adr' => 0, 'm' => null, 'b' => '#c9ccd0', 'f' => 0, 't' => '', 'lk' => 0, 'pr' => 0, 'pb' => 0]; }
 function ig_tab() { $s = 'AEJKMOT'; $r = fn() => random_int(0, 9); return $s[random_int(0, 6)] . $r() . $r() . '-' . $s[random_int(0, 6)] . '-' . $r() . $r() . $r(); }
 function ig_dodaj(&$s, $id) { if (!isset(CIJENE[$id]) || in_array($id, $s['im'], true)) return false; $s['im'][] = $id; if ($id[0] === 'a' && $s['m'] === null) { $s['m'] = (int)substr($id, 1); if ($s['t'] === '') $s['t'] = ig_tab(); } return true; }
 function ig_skini(&$s, $id) { $s['im'] = array_values(array_filter($s['im'], fn($x) => $x !== $id)); ig_sredi($s); }
@@ -21,6 +21,7 @@ function ig_skini(&$s, $id) { $s['im'] = array_values(array_filter($s['im'], fn(
 function ig_sredi(&$s) {
   $ima = fn($x) => in_array($x, $s['im'], true); if ($s['pas'] && !$ima('p' . $s['pas'])) $s['pas'] = 0; if ($s['boja'] !== null && !$ima('b0x' . sprintf('%06x', $s['boja']))) $s['boja'] = null;
   if ($s['m'] === null || !$ima('a' . $s['m'])) { $s['m'] = null; foreach ($s['im'] as $x) if ($x[0] === 'a') { $s['m'] = (int)substr($x, 1); break; } } if ($s['f'] && !$ima('f' . $s['f'])) $s['f'] = 0;
+  if (($s['lk'] ?? 0) && !$ima('l' . $s['lk'])) $s['lk'] = 0; if (($s['pr'] ?? 0) && !$ima('u' . $s['pr'])) $s['pr'] = 0;
   foreach ($s['l'] as $i => $v) if ($v && !$ima('s' . $i . '_' . $v)) $s['l'][$i] = 0;
 }
 // izgled bira igrač, ali samo od onoga što ima
@@ -30,6 +31,7 @@ function ig_izgled(&$s, $o) {
   if (is_array($o['l'] ?? null)) for ($i = 0; $i < 12; $i++) $s['l'][$i] = $cio($o['l'][$i] ?? null, 3) ? $o['l'][$i] : 0;
   $s['po'] = ($o['po'] ?? false) === true; if ($cio($o['adr'] ?? null, 47)) $s['adr'] = $o['adr'];
   if ($cio($o['m'] ?? null, count(AUTA_IME) - 1) && in_array('a' . $o['m'], $s['im'], true)) $s['m'] = $o['m']; if ($cio($o['f'] ?? null, 4)) $s['f'] = $o['f'];
+  foreach (['lk' => 2, 'pr' => 3, 'pb' => 3] as $q => $m) if ($cio($o[$q] ?? null, $m)) $s[$q] = $o[$q];
   if (is_string($o['b'] ?? null) && preg_match('/^#[0-9a-f]{6}$/', $o['b'])) $s['b'] = $o['b']; if (is_string($o['t'] ?? null) && $o['t'] !== '') $s['t'] = cisti(mb_substr($o['t'], 0, 9, 'UTF-8')); ig_sredi($s);
 }
 // naredbe iz panela; za igrača se čuvaju i kao obavijest
