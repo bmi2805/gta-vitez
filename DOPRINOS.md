@@ -63,6 +63,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Tvoje auto: kupovina, boja, felge, tablice | `garaza.js` |
 | Farovi, noćna svjetla, mokra cesta | `svjetla.js` |
 | Zvuk grada | `zvuk.js` |
+| Kiosk, bašte, živica i druge sitnice s ulica | `sitnice.js` |
 | Grad: zgrade, kafići, znamenitosti | `svijet.js`, `kafici.js` |
 | Radio stanice | `radio.js` |
 | Košarka, penali, trka, skrivača | `sport.js` |
