@@ -1,12 +1,17 @@
 // Auta: modeli (svoji, izmišljeni oblici bez marki), promet koji pazi na druge i sudar koji klizi umjesto da odbija.
 // Modeli gledaju prema +z. Svaki je [obojeni dio, ostalo], isto kao ostala vozila u svijet.js.
 const AUTA=[// n ime, L dužina, W širina, H visina, os [zadnja, prednja], t linija haube i gepeka, k kabina [zadnji donji, zadnji krov, prednji krov, prednji donji], b visina struka, r točak, v boja felge
-{n:'Kompakt',L:4.2,W:1.8,H:1.46,os:[-1.3,1.33],t:[[-2.1,.86],[-1.98,.98],[.8,.95],[1.5,.87],[1.95,.74],[2.1,.6]],k:[-2.02,-1.5,.02,1.0],b:.95,r:.33,cw:.42,f:'#c3c8cd',sp:1},
-{n:'Sportska limuzina',L:4.68,W:1.83,H:1.42,os:[-1.42,1.46],t:[[-2.34,.84],[-2.24,1.0],[-1.6,1.01],[.75,.94],[1.6,.86],[2.12,.74],[2.34,.58]],k:[-1.86,-.98,.05,.95],b:.94,r:.345,cw:.3,f:'#8d949b',siri:1,sport:1},
-{n:'Velika limuzina',L:4.96,W:1.88,H:1.47,os:[-1.5,1.52],t:[[-2.48,.82],[-2.36,.97],[-1.75,1.0],[.85,.97],[1.75,.9],[2.28,.79],[2.48,.62]],k:[-2.02,-1.06,.08,1.08],b:.97,r:.345,cw:.32,f:'#d5d8db',krom:1,siri:1},
-{n:'Karavan',L:4.7,W:1.82,H:1.48,os:[-1.42,1.42],t:[[-2.35,.84],[-2.28,.97],[.78,.95],[1.6,.87],[2.12,.74],[2.35,.6]],k:[-2.3,-1.98,.05,1.0],b:.95,r:.335,cw:.2,f:'#b4bac0',sine:1},
-{n:'Terenac',L:4.55,W:1.88,H:1.68,os:[-1.32,1.36],t:[[-2.27,1.0],[-2.18,1.12],[.8,1.1],[1.55,1.04],[2.08,.92],[2.27,.76]],k:[-2.2,-1.72,.1,1.05],b:1.1,r:.375,cw:.34,f:'#a9afb5',sine:1,vis:.09,plast:1},
-{n:'Stari kompakt',L:3.95,W:1.64,H:1.4,os:[-1.22,1.24],t:[[-1.97,.84],[-1.9,.9],[.85,.89],[1.55,.85],[1.92,.79],[1.97,.7]],k:[-1.92,-1.55,-.12,.72],b:.9,r:.295,cw:.34,f:'#9aa0a5',star:1}];
+{n:'Kompakt',nad:'Komšija',mx:1,ub:1,sk:1,dr:1,L:4.2,W:1.8,H:1.46,os:[-1.3,1.33],t:[[-2.1,.86],[-1.98,.98],[.8,.95],[1.5,.87],[1.95,.74],[2.1,.6]],k:[-2.02,-1.5,.02,1.0],b:.95,r:.33,cw:.42,f:'#c3c8cd',sp:1},
+{n:'Sportska limuzina',nad:'Svadbar',mx:1.18,ub:1.25,sk:1.06,dr:1.15,L:4.68,W:1.83,H:1.42,os:[-1.42,1.46],t:[[-2.34,.84],[-2.24,1.0],[-1.6,1.01],[.75,.94],[1.6,.86],[2.12,.74],[2.34,.58]],k:[-1.86,-.98,.05,.95],b:.94,r:.345,cw:.3,f:'#8d949b',siri:1,sport:1},
+{n:'Velika limuzina',nad:'Gastarbajter',mx:1.14,ub:1.1,sk:.95,dr:1.1,L:4.96,W:1.88,H:1.47,os:[-1.5,1.52],t:[[-2.48,.82],[-2.36,.97],[-1.75,1.0],[.85,.97],[1.75,.9],[2.28,.79],[2.48,.62]],k:[-2.02,-1.06,.08,1.08],b:.97,r:.345,cw:.32,f:'#d5d8db',krom:1,siri:1},
+{n:'Karavan',nad:'Porodični',mx:1.02,ub:.95,sk:.96,dr:.95,L:4.7,W:1.82,H:1.48,os:[-1.42,1.42],t:[[-2.35,.84],[-2.28,.97],[.78,.95],[1.6,.87],[2.12,.74],[2.35,.6]],k:[-2.3,-1.98,.05,1.0],b:.95,r:.335,cw:.2,f:'#b4bac0',sine:1},
+{n:'Terenac',nad:'Direktor',mx:.98,ub:.95,sk:.9,dr:.8,ter:1,L:4.55,W:1.88,H:1.68,os:[-1.32,1.36],t:[[-2.27,1.0],[-2.18,1.12],[.8,1.1],[1.55,1.04],[2.08,.92],[2.27,.76]],k:[-2.2,-1.72,.1,1.05],b:1.1,r:.375,cw:.34,f:'#a9afb5',sine:1,vis:.09,plast:1},
+{n:'Stari kompakt',nad:'Penzioner',mx:.82,ub:.78,sk:1.05,dr:1.05,L:3.95,W:1.64,H:1.4,os:[-1.22,1.24],t:[[-1.97,.84],[-1.9,.9],[.85,.89],[1.55,.85],[1.92,.79],[1.97,.7]],k:[-1.92,-1.55,-.12,.72],b:.9,r:.295,cw:.34,f:'#9aa0a5',star:1},
+{n:'Kupe',nad:'Mangup',mx:1.32,ub:1.5,sk:1.12,dr:1.25,L:4.45,W:1.88,H:1.3,os:[-1.32,1.38],t:[[-2.22,.8],[-2.12,.93],[-1.65,.96],[.6,.88],[1.45,.8],[2.0,.66],[2.22,.5]],k:[-1.95,-.72,-.08,.88],b:.88,r:.35,cw:.5,f:'#5b6067',siri:1,sport:1,sp:1},
+{n:'Stara limuzina',nad:'Majstor',mx:1,ub:.95,sk:1,dr:1.6,L:4.42,W:1.7,H:1.42,os:[-1.32,1.36],t:[[-2.2,.88],[-2.12,.94],[-1.4,.95],[.8,.93],[1.7,.9],[2.14,.85],[2.2,.76]],k:[-1.55,-1.05,-.02,.72],b:.93,r:.31,cw:.26,f:'#a9adb1',star:1},
+{n:'Minibus',nad:'Ekskurzija',mx:.88,ub:.72,sk:.82,dr:.8,L:4.95,W:1.92,H:1.98,os:[-1.55,1.6],t:[[-2.47,1.02],[-2.4,1.12],[1.35,1.12],[1.85,1.05],[2.3,.86],[2.47,.66]],k:[-2.42,-2.26,1.0,1.82],b:1.12,r:.345,cw:.22,f:'#b4bac0',plast:1},
+{n:'Pikap',nad:'Gradilište',mx:.98,ub:1,sk:.88,dr:.95,ter:1,L:5.15,W:1.88,H:1.78,os:[-1.6,1.55],t:[[-2.57,1.04],[-2.5,1.1],[.95,1.12],[1.75,1.06],[2.36,.94],[2.57,.76]],k:[-.72,-.5,.42,1.2],b:1.12,r:.39,cw:.2,f:'#8d949b',vis:.12,plast:1,san:1},
+{n:'Mališan',nad:'Parkiram đe hoću',mx:.8,ub:.85,sk:1.22,dr:.9,L:3.45,W:1.62,H:1.5,os:[-1.08,1.12],t:[[-1.72,.86],[-1.64,.97],[.85,.95],[1.32,.86],[1.62,.72],[1.72,.58]],k:[-1.66,-1.36,.1,1.02],b:.95,r:.295,cw:.34,f:'#d5d8db'}];
 const BOJE_AUTA=['#c9ccd0','#c9ccd0','#8b9096','#8b9096','#4a4f56','#16181b','#16181b','#eceeee','#eceeee','#1f3556','#2c4a70','#7a1b1e','#9c2320','#33463a','#6d5c48'];
 function AUTOMODELI(mg,box,cyl,MOB,daleko){
 const T=THREE,G=(p,ix,flat)=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(ix)g.setIndex(ix);const q=flat&&ix?g.toNonIndexed():g;q.computeVertexNormals();return q};
@@ -21,7 +26,7 @@ let Z=[...m.t.map(q=>q[0]),zb+.12,zf-.12,0];for(const o of m.os)for(const k of(d
 const S=Z.map(z=>{let y0=(daleko?.34:.24)+vis;if(!daleko)for(const o of m.os){const d=Math.abs(z-o);if(d<=luk)y0=Math.max(y0,cy+Math.sqrt(Math.max(0,luk*luk-d*d)))}const kraj=Math.min(z-zb,zf-z),e=m.star?.35:.6,s=kraj<e?(m.star?.9:.8)+(m.star?.1:.2)*Math.sqrt(1-(1-kraj/e)**2):1,W=w*s,T0=lin(m.t,z),sr=Math.min(T0-.14,Math.max(y0+.03,.55+vis)),v=Math.max(y0+.01,.36+vis);return{z,p:[[W*.95,Math.max(y0,.24+vis)],[W*.99,Math.min(v,sr)],[W,Math.max(sr,v)],[W*.985,Math.max(sr+.02,T0-.1)],[W*.93,T0-.022],[W*.72,T0+.008],[0,T0+.022]]}});
 B.push([loft(S,[[0,2],[2,3],[3,6]]),'#ffffff'],[kapa(S.at(-1),1),'#ffffff'],[kapa(S[0],-1),'#ffffff']);
 O.push([box(m.W-.5,.36,m.L-.5),'#0d0e10',0,.44+vis,0]);
-if(daleko)O.length=0;
+if(daleko)O.length=0;if(m.san)O.push([box(m.W-.34,.05,m.k[0]-zb-.3),'#1a1c1f',0,1.125,(zb+m.k[0])/2]);
 // kabina: staklo sa strane, naprijed i nazad; krov i stubovi u boji auta
 const[z0,z1,z2,z3]=m.k,yb=m.b-.03,yr=m.H,yt=yr-.065,wb=w*.9,wt=w*(m.star?.76:.7),xs=y=>wb+(wt-wb)*(y-yb)/(yt-yb),R=[[z0,yb,yb+.02],[z0+(z1-z0)*.5,yb+(yt-yb)*.55,yb+(yr-yb)*.57],[z1,yt,yr-.012],[(z1+z2)/2,yt+.008,yr+.015],[z2,yt,yr-.012],[z2+(z3-z2)*.5,yb+(yt-yb)*.52,yb+(yr-yb)*.545],[z3,yb,yb+.02]].map(([z,e,c])=>({z,p:[[wb,yb],[xs(e),e],[xs(e)*.8,e+(c-e)*.72],[0,c]]}));
 O.push([loft(R.slice(0,7),[[0,1]]),'#1b2731'],[loft(R.slice(0,3),[[1,3]]),'#22323e'],[loft(R.slice(4),[[1,3]]),'#2a3d4a']);B.push([loft(R.slice(2,5),[[1,3]]),'#ffffff']);
