@@ -1,6 +1,6 @@
 <?php
 // Mali server za Vitez 3D: čuva ko je trenutno u gradu i kratko prenosi poruke i glas.
-// Igrač nestaje nakon 12 s tišine, a poruka nakon 8 s. Trajno se čuva samo rang-lista (nadimak i rezultat).
+// Igrač nestaje nakon 12 s tišine, a poruka nakon 8 s. Trajno se čuvaju rang-lista, nalozi i kartoni igrača za vlasnikov panel (igraci.php).
 // Podešavanja su u podesavanja.php (nije u Gitu, pravi se samo na serveru). Ovo su vrijednosti ako tog fajla nema.
 $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.php' : [];
 if (!is_array($pod)) $pod = [];
@@ -11,17 +11,7 @@ const FOLDER = __DIR__ . '/podaci';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-// zvjezdice umjesto psovki; spisak je u psovke.php
-function cisti($t) {
-  static $p = null;
-  if ($p === null) { $p = is_file(__DIR__ . '/psovke.php') ? (require __DIR__ . '/psovke.php') : []; if (!is_array($p)) $p = []; }
-  return (string)preg_replace_callback('/[\p{L}\p{N}@$]+/u', function ($m) use ($p) {
-    $w = strtr(mb_strtolower($m[0], 'UTF-8'), ['č' => 'c', 'ć' => 'c', 'š' => 's', 'ž' => 'z', 'đ' => 'dj', '0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '@' => 'a', '$' => 's']);
-    $w = preg_replace('/(.)\1{2,}/u', '$1', $w);
-    foreach ($p as $k) if (strncmp($w, $k, strlen($k)) === 0) return str_repeat('*', mb_strlen($m[0], 'UTF-8'));
-    return $m[0];
-  }, $t);
-}
+require __DIR__ . '/psovke_fn.php';
 function kraj($c, $o) { http_response_code($c); echo json_encode($o, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') kraj(405, ['g' => 'samo POST']);
 $or = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -46,12 +36,15 @@ $adr = substr(hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', $s['so']), 0, 1
 foreach ($s['i'] as $k => $p) if ($sad - $p['t'] > 12) unset($s['i'][$k]);
 $s['b'] = array_filter($s['b'] ?? [], fn($d) => $d > $sad);
 if (isset($s['b'][$adr])) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($s['b'][$adr] - $sad) / 60)]);
+$s['bi'] = array_filter($s['bi'] ?? [], fn($d) => $d > $sad);
+if (isset($s['bi'][$ja])) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($s['bi'][$ja] - $sad) / 60)]);
 $s['m'] = array_values(array_filter($s['m'], fn($m) => $sad - $m['t'] < 8));
 
 // --- posebni zahtjevi: nalozi (nadimak i PIN), oglasna ploča i „duh“ najbolje vožnje
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $adr, $sad, $s, $put); }
 if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $adr, $sad, $s['so']); }
 
-function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['b'] = (object)($s['b'] ?? []); file_put_contents($put, ZAGLAVLJE . json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); }
+function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['b'] = (object)($s['b'] ?? []); $s['bi'] = (object)($s['bi'] ?? []); file_put_contents($put, ZAGLAVLJE . json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); }
 if (!empty($u['odlazi'])) { unset($s['i'][$ja]); snimi($put, $s); kraj(200, ['ok' => 1]); }
 
 if (!isset($s['i'][$ja])) {

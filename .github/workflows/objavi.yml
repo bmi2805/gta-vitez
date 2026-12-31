@@ -21,7 +21,7 @@ jobs:
       - name: Greške u kodu
         run: |
           for f in vitez/*.js; do echo "$f"; node --check "$f"; done
-          for f in vitez/*.php; do php -l "$f"; done
+          for f in vitez/*.php vitez/panel/*.php; do php -l "$f"; done
           node -e "JSON.parse(require('fs').readFileSync('vitez/grad.json','utf8'))"
       - name: Lozinke ne smiju u Git
         run: |

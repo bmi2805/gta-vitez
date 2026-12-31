@@ -11,5 +11,5 @@ Header set Cache-Control "no-cache"
 <IfModule mod_alias.c>
 # skriveni i pomoćni fajlovi se ne prikazuju posjetiocima
 RedirectMatch 404 /\.(?!well-known)
-RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php)$
+RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php|psovke_fn\.php|igraci\.php|dodatno\.php)$
 </IfModule>
