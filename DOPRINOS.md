@@ -70,6 +70,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Nalozi s PIN-om, prijatelji i ekipe | `nalog.js`, na serveru `dodatno.php` |
 | Škola, dom zdravlja, prodavnica, kuglana (prostorije) | `sobe.js` |
 | Bazen, tobogani, slap i pecanje | `bazen.js` |
+| Prelazi, breze i pano | `ulice.js` |
 | Šah | `sah.js` |
 | Kuglanje | `kuglanje.js` |
 | Poslovi, pijaca, oglasna ploča, karaoke, autobus, sanke, duh trke | `zivot.js` |
