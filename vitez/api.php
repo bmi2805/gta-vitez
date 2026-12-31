@@ -62,7 +62,7 @@ if (!isset($s['i'][$ja])) {
 $P = &$s['i'][$ja];
 $P['t'] = $sad;
 if (isset($u['p']['n'])) $u['p']['n'] = is_string($u['p']['n']) ? cisti(mb_substr($u['p']['n'], 0, 16, 'UTF-8')) : 'Gost';
-if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 && json_encode($u['p']) !== json_encode($P['p'])) { if (isset($u['p']['ek'][0])) $u['p']['ek'][0] = is_string($u['p']['ek'][0]) ? cisti(mb_substr($u['p']['ek'][0], 0, 14, 'UTF-8')) : ''; $P['p'] = $u['p']; $P['v'] = ++$s['v']; }
+if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 && json_encode($u['p']) !== json_encode($P['p'])) { if (isset($u['p']['ek'][0])) $u['p']['ek'][0] = is_string($u['p']['ek'][0]) ? cisti(mb_substr($u['p']['ek'][0], 0, 14, 'UTF-8')) : ''; if (isset($u['p']['ga'][3])) $u['p']['ga'][3] = is_string($u['p']['ga'][3]) ? cisti(mb_substr($u['p']['ga'][3], 0, 9, 'UTF-8')) : ''; $P['p'] = $u['p']; $P['v'] = ++$s['v']; }
 // najviše oko 6 poruka u sekundi po igraču
 $P['z'] = min(24, $P['z'] + ($sad - $P['o']) * 6); $P['o'] = $sad;
 $pol = $P['p']['p'] ?? null;
