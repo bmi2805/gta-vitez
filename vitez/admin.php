@@ -36,6 +36,8 @@ if ($ok) {
   if ($a === 'izlaz') { $_SESSION = []; session_destroy(); header('Location: admin.php'); exit; }
   if ($a === 'izbaci' && isset($s['i'][$id])) { $adr = $s['i'][$id]['a']; $s['b'][$adr] = $sad + (($_POST['d'] ?? '') === 'dan' ? 86400 : 900); foreach ($s['i'] as $k => $p) if ($p['a'] === $adr) unset($s['i'][$k]); $cuvajS(); }
   if ($a === 'pusti') { unset($s['b'][$id]); $cuvajS(); }
+  if ($a === 'prproc' || $a === 'prnovo') $pisi('prijedlozi.php', array_map(function ($x) use ($a, $id) { if ($x['i'] === $id) $x['p'] = $a === 'prproc' ? 1 : 0; return $x; }, $citaj('prijedlozi.php')));
+  if ($a === 'prbris') $pisi('prijedlozi.php', array_values(array_filter($citaj('prijedlozi.php'), fn($x) => $x['i'] !== $id)));
   if ($a === 'oglas') $pisi('oglasi.php', array_values(array_filter($citaj('oglasi.php'), fn($o) => $o['i'] !== $id)));
   if ($a === 'duh') $pisi('duh.php', []);
   if ($a === 'rez') { $r = $citaj('rez.php'); unset($r[(string)($_POST['g'] ?? '')][$id]); $pisi('rez.php', $r); }
@@ -60,7 +62,8 @@ $hx = fn($v) => '<input type="hidden" name="x" value="' . $e($v) . '">';
 $km = fn($v) => number_format((float)$v, 2, ',', '.') . ' KM'; $tr = fn($q) => $q >= 3600 ? floor($q / 3600) . ' h ' . floor($q % 3600 / 60) . ' min' : max(1, (int)round($q / 60)) . ' min';
 $onl = fn($i) => isset($i['ja'], $s['i'][$i['ja']]) && $sad - $s['i'][$i['ja']]['t'] < 12;
 $kad = function ($t) use ($sad) { if (!$t) return '–'; $q = $sad - $t; if ($q < 120) return 'upravo'; if ($q < 3600) return 'prije ' . floor($q / 60) . ' min'; return (date('Y-m-d', $t) === date('Y-m-d') ? 'danas' : (date('Y-m-d', $t) === date('Y-m-d', time() - 86400) ? 'jučer' : date('j.n.Y.', $t))) . ' u ' . date('H:i', $t); };
-$nav = '<nav>'; foreach (['igraci' => 'Igrači', 'posjete' => 'Posjete', 'grad' => 'U gradu', 'ploca' => 'Ploča', 'lista' => 'Rang-lista'] as $k => $t) $nav .= '<a href="admin.php?s=' . $k . '"' . ($st === $k || $st === 'igrac' && $k === 'igraci' ? ' class="on"' : '') . '>' . $t . '</a>'; $nav .= '</nav>';
+$pri = $citaj('prijedlozi.php'); $nep = count(array_filter($pri, fn($x) => empty($x['p'])));
+$nav = '<nav>'; foreach (['igraci' => 'Igrači', 'prijedlozi' => 'Prijedlozi' . ($nep ? ' (' . $nep . ')' : ''), 'posjete' => 'Posjete', 'grad' => 'U gradu', 'ploca' => 'Ploča', 'lista' => 'Rang-lista'] as $k => $t) $nav .= '<a href="admin.php?s=' . $k . '"' . ($st === $k || $st === 'igrac' && $k === 'igraci' ? ' class="on"' : '') . '>' . $t . '</a>'; $nav .= '</nav>';
 $kraj = '<p>' . $d('izlaz', '', 'Odjavi se', 'b') . '</p>';
 // stare posjete (90 dana) i igrači kojih nema godinu dana brišu se sami
 foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) if (substr(basename($p), 4, 10) < date('Y-m-d', time() - 90 * 86400)) @unlink($p);
@@ -99,6 +102,11 @@ if ($st === 'grad') {
   foreach ($s['i'] as $k => $p) if ($sad - $p['t'] < 12) $h .= '<div class="r"><span><i class="on1"></i>' . (isset($poj[$k]) ? '<a href="admin.php?s=igrac&amp;id=' . $poj[$k] . '"><b>' . $e($p['p']['n'] ?? 'Gost') . '</b></a>' : '<b>' . $e($p['p']['n'] ?? 'Gost') . '</b>') . '</span>' . $d('izbaci', $k, 'Izbaci 15 min', 'b', '<input type="hidden" name="d" value="kratko">') . $d('izbaci', $k, 'Zabrani 24 h', 'c', '<input type="hidden" name="d" value="dan">') . '</div>';
   $b = ''; foreach ($s['b'] as $k => $do) if ($do > $sad) $b .= '<div class="r"><span>Mreža, još ' . ceil(($do - $sad) / 60) . ' min</span>' . $d('pusti', $k, 'Pusti nazad') . '</div>'; foreach ($svi as $k => $i) if (($i['z'] ?? 0) > $sad) $b .= '<div class="r"><span><a href="admin.php?s=igrac&amp;id=' . $k . '"><b>' . $e($i['n']) . '</b></a></span>' . $d('dozvoli', $k, 'Pusti nazad') . '</div>';
   strana('<section><h2>U gradu</h2>' . ($h ?: 'Trenutno nema nikoga.') . '<p class="m">Ova dugmad važe za internet adresu, pa pogađaju i druge na istoj mreži (npr. isti kafić). Za jednog igrača otvori njegov karton.</p></section><section><h2>Izbačeni</h2>' . ($b ?: 'Nema.') . '</section>' . $kraj, $nav);
+}
+if ($st === 'prijedlozi') {
+  usort($pri, fn($a, $b) => [$a['p'], -$a['v']] <=> [$b['p'], -$b['v']]); $h = '';
+  foreach ($pri as $x) $h .= '<section' . ($x['p'] ? ' style="opacity:.72"' : '') . '><div class="r" style="border:0"><span>' . ($x['p'] ? '' : '<i class="on1"></i>') . (isset($svi[$x['k']]) ? '<a href="admin.php?s=igrac&amp;id=' . $e($x['k']) . '"><b>' . $e($x['n']) . '</b></a>' : '<b>' . $e($x['n']) . '</b>') . '</span><span class="m" style="flex:none">' . $kad($x['v']) . '</span></div><p style="margin:4px 0 8px;overflow-wrap:anywhere">' . nl2br($e($x['t'])) . '</p><p style="margin:0 0 10px;overflow-wrap:anywhere"><a href="mailto:' . $e(str_replace('%40', '@', rawurlencode($x['e']))) . '?subject=' . rawurlencode('Vitez 3D, tvoj prijedlog') . '">' . $e($x['e']) . '</a></p><div class="r" style="border:0;justify-content:flex-start">' . ($x['p'] ? $d('prnovo', $x['i'], 'Označi kao novo', 'b') : $d('prproc', $x['i'], 'Pročitano')) . $d('prbris', $x['i'], 'Izbriši', 'c') . '</div></section>';
+  strana('<section><h2>Prijedlozi igrača</h2><p class="m">' . ($pri ? 'Novih: ' . $nep . ', ukupno: ' . count($pri) . '. Dodirni email da odgovoriš.' : 'Još nema prijedloga. Igrači ih šalju iz menija u igri.') . '</p></section>' . $h . $kraj, $nav);
 }
 if ($st === 'ploca') {
   $o = ''; foreach ($citaj('oglasi.php') as $x) $o .= '<div class="r"><span><b>' . $e($x['n']) . '</b>: ' . $e($x['t']) . (count($x['p']) ? ' (prijava: ' . count($x['p']) . ')' : '') . '</span>' . $d('oglas', $x['i'], 'Izbriši', 'c') . '</div>'; strana('<section><h2>Oglasna ploča</h2>' . ($o ?: 'Prazna.') . '</section>' . $kraj, $nav);

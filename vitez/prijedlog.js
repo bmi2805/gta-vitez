@@ -1,0 +1,12 @@
+// Prijedlozi igrača: email i poruka idu na server, a čita ih samo vlasnik igre u panelu.
+if(window.SERVER?.zahtjev){
+const{prozor,dug,tekst,el}=window.PROZOR,pamti=(k,v)=>{try{if(v==null)return localStorage[k]||'';localStorage[k]=v}catch{}return''};let nacrt='',salje=false;
+const css=document.createElement('style');css.textContent='#prf{display:grid;gap:10px}#prf label{display:grid;gap:4px;font-weight:600}#prf input,#prf textarea{width:100%;border:2px solid #b9c5d6;border-radius:8px;padding:10px 12px;font:500 16px/1.4 Barlow,system-ui,sans-serif;color:inherit;background:#fff;user-select:text;-webkit-user-select:text}#prf textarea{min-height:128px;resize:vertical;touch-action:pan-y}#prf input{height:48px}#prf .g{color:#a3301b;font-weight:600;margin:0;min-height:1.4em}#prf .br{font-weight:500;font-size:13px;color:#4a586e;text-align:right}';document.head.append(css);
+function prijedlog(){const e=el('input',{type:'email',value:pamti('vitezEmail'),maxLength:120,autocomplete:'email',inputMode:'email',placeholder:'ime@primjer.ba',required:true}),t=el('textarea',{maxLength:1000,value:nacrt,placeholder:'Šta fali u gradu? Koja igra, zgrada, auto…',required:true}),br=el('span',{className:'br'}),g=el('p',{className:'g'}),b=dug('Pošalji prijedlog',()=>{},'main');b.type='submit';b.style.minHeight='50px';g.setAttribute('role','alert');
+const broj=()=>{nacrt=t.value;br.textContent=t.value.length+' od 1000'};broj();t.oninput=broj;for(const q of[e,t])q.onkeydown=k=>{if(k.key!=='Escape')k.stopPropagation()};
+const f=el('form',{id:'prf',noValidate:true},el('label',{},'Tvoj prijedlog',t,br),el('label',{},'Tvoj email',e),tekst('Email i poruku vidi samo vlasnik igre, da ti može odgovoriti.'),g,b);
+f.onsubmit=async k=>{k.preventDefault();if(salje)return;g.textContent='';if(t.value.trim().length<5){g.textContent='Napiši malo više.';t.focus();return}if(!e.checkValidity()||!/\S+@\S+\.\S{2,}/.test(e.value)){g.textContent='Provjeri email, nešto fali.';e.focus();return}
+salje=true;b.disabled=true;b.textContent='Šaljem…';try{await window.SERVER.zahtjev({a:'s_prij',u:pamti('vitezId'),n:IG.me.n,e:e.value.trim(),t:t.value.trim()});pamti('vitezEmail',e.value.trim());nacrt='';prozor('Hvala!',tekst('Prijedlog je stigao vlasniku igre.'),dug('Nazad u igru',IG.closeAll,'main'))}catch(x){g.textContent=x instanceof TypeError?'Nema veze sa serverom. Poruka je sačuvana, probaj ponovo.':x.message}salje=false;b.disabled=false;b.textContent='Pošalji prijedlog'};
+prozor('Pošalji prijedlog',f)}
+MENI.push(['Pošalji prijedlog',prijedlog]);window.PRIJEDLOG=prijedlog;
+}

@@ -97,3 +97,18 @@ function ig_kupi($r, $ja, $sad, $s) {
   [$pf, $p] = $P; $q = $p['pon']; if (!in_array($q['r'], $p['s']['im'], true)) kraj(409, ['g' => 'Prodavač to više nema.']); if (in_array($q['r'], $k['s']['im'], true)) kraj(409, ['g' => 'To već imaš.']); if ($k['s']['k'] < $q['c']) kraj(409, ['g' => 'Nemaš dovoljno maraka.']);
   $k['s']['k'] = round($k['s']['k'] - $q['c'], 2); ig_dodaj($k['s'], $q['r']); $p['s']['k'] = round($p['s']['k'] + $q['c'], 2); ig_skini($p['s'], $q['r']); unset($p['pon']); ig_pisi($f, $k); ig_pisi($pf, $p); kraj(200, ['ok' => 1]);
 }
+// prijedlozi igrača: ime, email i poruka. Čita ih samo vlasnik u panelu; email se nikad ne vraća igri.
+const PRIJ_NAJVISE = 500;
+function ig_prijedlog($r, $adr, $sad, $s) {
+  $uid = $r['u'] ?? ''; if (!is_string($uid) || !preg_match('/^[a-f0-9]{32}$/', $uid)) kraj(400, ['g' => 'neispravno']);
+  $red = fn($x, $n) => trim(mb_substr(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', is_string($x) && mb_check_encoding($x, 'UTF-8') ? $x : ''), 0, $n, 'UTF-8'));
+  $em = $red($r['e'] ?? '', 120); if (!filter_var($em, FILTER_VALIDATE_EMAIL)) kraj(422, ['g' => 'Provjeri email, nešto fali.']);
+  $t = is_string($r['t'] ?? null) && mb_check_encoding($r['t'], 'UTF-8') ? $r['t'] : ''; $t = trim(preg_replace(['/[\x00-\x09\x0B-\x1F\x7F]+/', '/\n{3,}/'], [' ', "\n\n"], mb_substr($t, 0, 1000, 'UTF-8')));
+  if (mb_strlen($t, 'UTF-8') < 5) kraj(422, ['g' => 'Napiši malo više.']);
+  $L = ig_citaj('prijedlozi.php'); $g = ig_citaj('prijgr.php'); $kl = substr(hash_hmac('sha256', 'i' . $uid, $s['so']), 0, 16);
+  foreach ($g as $k => $v) { $g[$k] = array_values(array_filter($v, fn($x) => $x > $sad - 86400)); if (!$g[$k]) unset($g[$k]); }
+  foreach ([$kl => 5, 'm' . $adr => 15, 'sve' => 200] as $k => $n) if (count($g[$k] ?? []) >= $n) kraj(429, ['g' => 'Danas je poslano dovoljno prijedloga. Probaj sutra.']);
+  if (count($L) >= PRIJ_NAJVISE) { $i = array_search(1, array_column($L, 'p'), true); if ($i === false) kraj(503, ['g' => 'Sanduče je puno. Probaj za koji dan.']); array_splice($L, $i, 1); }
+  $L[] = ['i' => bin2hex(random_bytes(6)), 'k' => $kl, 'n' => $red($r['n'] ?? '', 16) ?: 'Gost', 'e' => $em, 't' => $t, 'v' => (int)$sad, 'p' => 0];
+  foreach ([$kl, 'm' . $adr, 'sve'] as $k) $g[$k][] = (int)$sad; if (!ig_pisi('prijedlozi.php', $L)) kraj(500, ['g' => 'Nije sačuvano, probaj ponovo.']); ig_pisi('prijgr.php', $g); kraj(200, ['ok' => 1]);
+}

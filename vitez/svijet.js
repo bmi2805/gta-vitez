@@ -2,7 +2,7 @@
 const M=1.0773, OX=948, OY=1077;            // metara po pikselu karte; ishodište je kružni tok
 const wx=px=>(px-OX)*M, wz=py=>(py-OY)*M, MOB=matchMedia('(pointer:coarse)').matches;
 const V={};window.DOGRADNJA=[];window.DOGRADNJA2=[]; // dodaci crtaju svoje objekte prije (1) i poslije (2) drveća // sve što igra koristi
-function rng(s){return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/4294967296}
+function rng(s){const f=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/4294967296;f.st=v=>v==null?s:s=v;return f}
 const rnd=rng(77);
 const MJESTA=[['Gradski park',862,1287],['Autobuska stanica',905,1030],['Gradski stadion',637,955],['Sportska dvorana',689,1127],['Dom zdravlja',770,1100],['Osnovna škola',765,1190],['Srednja škola',693,1235],['Kino',851,1212],['Općina',1024,1135],['Trgovački centar',931,1169],['Dječije igralište',908,1399],['Biblioteka',998,1517],['Župna crkva',221,271],['Džamija u Starom Vitezu',717,731],['Džamija u Novom naselju',258,715],['Vatrogasci Stari Vitez',555,590],['Šetalište uz Lašvu',600,312],['Igralište Krčevine',421,79],['Most preko Lašve',1090,960],['Šuma iznad grada',432,1660]].map(([n,x,y])=>({n,x:wx(x),z:wz(y)}));
 async function img(u){const b=await fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.blob()}),i=new Image;i.src=URL.createObjectURL(b);await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);return{c,w:i.width,h:i.height,d:g.getImageData(0,0,i.width,i.height).data}}
@@ -132,8 +132,9 @@ function kos(P,y,rh,hip,col,wc,o=.55){// krov na dvije ili četiri vode
  f(A,Bq,R2,R1,l*2);f(Cq,D,R1,R2,l*2);
  if(hip){f(Bq,Cq,R2);f(D,A,R1)}else for(const s of[-1,1]){const p=P3(s*L/2,-S/2,0),q=P3(s*L/2,S/2,0),t=P3(s*L/2,0,rh);tri('kuca',p,q,t,[0,0],[0,0],[0,0],wc);tri('kuca',q,p,t,[0,0],[0,0],[0,0],wc)}}
 V.walls=walls;
-V.zg=[];G.z.forEach(q=>blok({...q,r:q.r.map(([a,b])=>[wx(a),wz(b)])}));
-for(const[oi,o]of G.b.entries()){const P=[];for(let i=2;i<o.length;i+=2)P.push([wx(o[i]/10),wz(o[i+1]/10)]);let ar=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];ar+=p[0]*q[1]-q[0]*p[1]});if(ar<0)P.reverse();
+// G.rs: gdje je zgrada pomaknuta s ceste, slučajni niz se vraća na staro, da ostale kuće zadrže boju i oblik
+const niz=k=>{const v=G.rs?.[k];window.__niz?.push([k,rnd.st(),r2.st()]);if(v){rnd.st(v[0]);r2.st(v[1])}};V.zg=[];G.z.forEach((q,i)=>{niz('z'+i);blok({...q,r:q.r.map(([a,b])=>[wx(a),wz(b)])})});
+for(const[oi,o]of G.b.entries()){niz(oi);const P=[];for(let i=2;i<o.length;i+=2)P.push([wx(o[i]/10),wz(o[i+1]/10)]);let ar=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];ar+=p[0]*q[1]-q[0]*p[1]});if(ar<0)P.reverse();
  const cx=P.reduce((q,p)=>q+p[0],0)/P.length,cz=P.reduce((q,p)=>q+p[1],0)/P.length;if(o[0]==3&&Math.hypot(cx-wx(689),cz-wz(1127))<9)continue;const kb=G.kb?.[oi],ps=POS.find(q=>Math.hypot(cx-wx(q[0]),cz-wz(q[1]))<q[2]*M)?.[3];V.zg.push(P);
  const hs=P.map(p=>V.h(p[0],p[1])),y=Math.max(...hs),lo=Math.min(...hs)-.4,t=kb&&P.length==4?0:o[0],h=kb?kb[2]:o[1],A=Math.abs(ar/2);
  const col=kb?C(kb[0]):oi==G.zel?C('#2fa866'):pick(t==1?zb:zid);if(y-lo>.45){const q=C('#a39e94');P.forEach((a,i)=>{const b=P[(i+1)%P.length];quad('ravni',v3(b[0],lo,b[1]),v3(a[0],lo,a[1]),v3(a[0],y,a[1]),v3(b[0],y,b[1]),0,0,0,0,q)})}
@@ -145,6 +146,7 @@ for(const[oi,o]of G.b.entries()){const P=[];for(let i=2;i<o.length;i+=2)P.push([
   const q=rec(cx+(P[1][0]-P[0][0])*.17,cz+(P[1][1]-P[0][1])*.17,.6,.6,0);walls(q,ye+rh*.3,ye+rh+.75,'beton',0,C('#b06a50'));flat(q,ye+rh+.75,'beton',siv)}
  else if(t==1)blok({r:obb(P),c:pick(['#d8cbb0','#f0ede4','#b9b5ab','#e4dccb']),f:h>13?4:3,k:pick(['#4d423c','#c4653d','#c4653d'])},y);
  else{const sl=t==2&&rnd()<.45,k=sl?'staklo':t==2?'hala':h>10?'hala':'traka';walls(P,y,y+h,k,t==2?(sl?2:1):Math.round(h/3.1),sl?C('#e4eef0'):t==2?pick([C('#e8ecef'),C('#b9cbd8'),C('#d8d2c2')]):pick(zb));{const pl=t==2&&rnd()<.6,kc=C(pl?pick(['#2f62a5','#35699f','#28548f']):pick(['#c9cdd0','#b4b9bc']));if(t==2&&P.length==4&&!sl){const S=Math.min(Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1]),Math.hypot(P[1][0]-P[2][0],P[1][1]-P[2][1]));kos(P,y+h,S*.09,false,kc,C('#d9dde0'),.5)}else flat(P,y+h,'ravni',t==2?kc:siv)}const f=sl?pick([C('#23282e'),C('#1f3a5f'),C('#7d1f1f')]):t==2?C('#4d6f8d'):tam;P.forEach((a,i)=>rub(a,P[(i+1)%P.length],0,1,0,.3,y+h-(sl?2:.7),y+h+.5,f));if(sl)for(let q=0;q<4;q++){const a=P[0],b=P[1],L=Math.hypot(a[0]-b[0],a[1]-b[1]),fx=(q+.5)/4,w=.05/L;rub(a,b,fx-w,fx+w,6,6.100,y,y+8,tam);rub(a,b,fx,fx+1.300/L,6.030,6.070,y+4.500,y+7.900,pick(nad))}}}
+niz('k');
 // --- posebni objekti
 const extra=new THREE.Group;scene.add(extra);const mat=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});V.mat=mat;
 const add=(g,m,x,y,z,ry=0,sh=1)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.rotation.y=ry;q.castShadow=!!sh;q.receiveShadow=true;extra.add(q);return q};
