@@ -48,6 +48,9 @@ $s['b'] = array_filter($s['b'] ?? [], fn($d) => $d > $sad);
 if (isset($s['b'][$adr])) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($s['b'][$adr] - $sad) / 60)]);
 $s['m'] = array_values(array_filter($s['m'], fn($m) => $sad - $m['t'] < 8));
 
+// --- posebni zahtjevi: nalozi (nadimak i PIN), oglasna ploča i „duh“ najbolje vožnje
+if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $adr, $sad, $s['so']); }
+
 function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['b'] = (object)($s['b'] ?? []); file_put_contents($put, ZAGLAVLJE . json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); }
 if (!empty($u['odlazi'])) { unset($s['i'][$ja]); snimi($put, $s); kraj(200, ['ok' => 1]); }
 
@@ -59,7 +62,7 @@ if (!isset($s['i'][$ja])) {
 $P = &$s['i'][$ja];
 $P['t'] = $sad;
 if (isset($u['p']['n'])) $u['p']['n'] = is_string($u['p']['n']) ? cisti(mb_substr($u['p']['n'], 0, 16, 'UTF-8')) : 'Gost';
-if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 && json_encode($u['p']) !== json_encode($P['p'])) { $P['p'] = $u['p']; $P['v'] = ++$s['v']; }
+if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 && json_encode($u['p']) !== json_encode($P['p'])) { if (isset($u['p']['ek'][0])) $u['p']['ek'][0] = is_string($u['p']['ek'][0]) ? cisti(mb_substr($u['p']['ek'][0], 0, 14, 'UTF-8')) : ''; $P['p'] = $u['p']; $P['v'] = ++$s['v']; }
 // najviše oko 6 poruka u sekundi po igraču
 $P['z'] = min(24, $P['z'] + ($sad - $P['o']) * 6); $P['o'] = $sad;
 $pol = $P['p']['p'] ?? null;
@@ -73,7 +76,7 @@ foreach (array_slice(is_array($u['m'] ?? null) ? $u['m'] : [], 0, 12) as $m) {
 }
 // --- rang-lista: vrijeme trke i bodovi se pamte kao najbolji, pobjede se sabiraju
 // igra => [vrsta, najmanje, najviše]; 'min' = manje je bolje, 'max' = više je bolje, 'zbir' = sabira se po jedan
-const IGRE = ['trka' => ['min', 45, 1200], 'kos' => ['max', 1, 90], 'penali' => ['zbir', 1, 1], 'pikado' => ['zbir', 1, 1], 'covjece' => ['zbir', 1, 1], 'skrivaca' => ['zbir', 1, 1], 'zadaci' => ['zbir', 1, 1], 'spust' => ['min', 15, 900], 'bilijar' => ['zbir', 1, 1], 'kviz' => ['zbir', 1, 1], 'blago' => ['zbir', 1, 1], 'taksi' => ['zbir', 1, 1]];
+const IGRE = ['trka' => ['min', 45, 1200], 'kos' => ['max', 1, 90], 'penali' => ['zbir', 1, 1], 'pikado' => ['zbir', 1, 1], 'covjece' => ['zbir', 1, 1], 'skrivaca' => ['zbir', 1, 1], 'zadaci' => ['zbir', 1, 1], 'spust' => ['min', 15, 900], 'bilijar' => ['zbir', 1, 1], 'kviz' => ['zbir', 1, 1], 'blago' => ['zbir', 1, 1], 'taksi' => ['zbir', 1, 1], 'riba' => ['max', 0.1, 14], 'kuglanje' => ['max', 1, 150], 'sah' => ['zbir', 1, 1], 'posao' => ['zbir', 1, 1], 'sanke' => ['min', 12, 900]];
 $rez = null;
 if (!empty($u['rez']) || !empty($u['lista'])) {
   $rp = FOLDER . '/rez.php';

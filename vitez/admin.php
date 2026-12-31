@@ -32,6 +32,8 @@ if ($ok) {
   if ($a === 'izbaci' && isset($s['i'][$id])) { $s['b'][$s['i'][$id]['a']] = $sad + (($_POST['d'] ?? '') === 'dan' ? 86400 : 900); $adr = $s['i'][$id]['a']; foreach ($s['i'] as $k => $p) if ($p['a'] === $adr) unset($s['i'][$k]); }
   if ($a === 'pusti') unset($s['b'][$id]);
   if ($a === 'izbaci' || $a === 'pusti') { $s['i'] = (object)$s['i']; $s['b'] = (object)$s['b']; $pisi('stanje.php', $s); }
+  if ($a === 'oglas') $pisi('oglasi.php', array_values(array_filter($citaj('oglasi.php'), fn($o) => $o['i'] !== $id)));
+  if ($a === 'duh') $pisi('duh.php', []);
   if ($a === 'rez') { $r = $citaj('rez.php'); unset($r[(string)($_POST['g'] ?? '')][$id]); $pisi('rez.php', $r); }
   header('Location: admin.php'); exit;
 }
@@ -39,4 +41,6 @@ $d = fn($a, $id, $t, $c = '', $x = '') => '<form method="post">' . $kljuc . '<in
 $h = ''; foreach ($s['i'] as $k => $p) if ($sad - $p['t'] < 12) $h .= '<div class="r"><span><b>' . $e($p['p']['n'] ?? 'Gost') . '</b></span>' . $d('izbaci', $k, 'Izbaci 15 min', '', '<input type="hidden" name="d" value="kratko">') . $d('izbaci', $k, 'Zabrani 24 h', 'c', '<input type="hidden" name="d" value="dan">') . '</div>';
 $b = ''; foreach ($s['b'] as $k => $do) if ($do > $sad) $b .= '<div class="r"><span>Još ' . ceil(($do - $sad) / 60) . ' min</span>' . $d('pusti', $k, 'Pusti nazad') . '</div>';
 $l = ''; foreach ($citaj('rez.php') as $g => $L) { $l .= '<h3>' . $e($g) . '</h3>'; foreach (array_slice($L, 0, 20, true) as $k => $x) $l .= '<div class="r"><span>' . $e($x['n']) . ': ' . $e($x['v']) . '</span>' . $d('rez', $k, 'Izbriši', 'c', '<input type="hidden" name="g" value="' . $e($g) . '">') . '</div>'; }
-strana('<section><h2>U gradu</h2>' . ($h ?: 'Trenutno nema nikoga.') . '<p>Izbacivanje važi za internet adresu, pa pogađa i druge na istoj mreži (npr. isti kafić).</p></section><section><h2>Izbačeni</h2>' . ($b ?: 'Nema.') . '</section><section><h2>Rang-lista</h2>' . ($l ?: 'Još nema rezultata.') . '</section><form method="get"><button>Osvježi</button></form> ' . $d('izlaz', '', 'Odjavi se'));
+$o = ''; foreach ($citaj('oglasi.php') as $x) $o .= '<div class="r"><span><b>' . $e($x['n']) . '</b>: ' . $e($x['t']) . (count($x['p']) ? ' (prijava: ' . count($x['p']) . ')' : '') . '</span>' . $d('oglas', $x['i'], 'Izbriši', 'c') . '</div>';
+$dh = $citaj('duh.php'); if ($dh) $o .= '<div class="r"><span>Najbolja vožnja (duh): ' . $e($dh['n']) . ', ' . $e($dh['v']) . ' s</span>' . $d('duh', 'x', 'Izbriši', 'c') . '</div>';
+strana('<section><h2>Oglasna ploča</h2>' . ($o ?: 'Prazna.') . '</section><section><h2>U gradu</h2>' . ($h ?: 'Trenutno nema nikoga.') . '<p>Izbacivanje važi za internet adresu, pa pogađa i druge na istoj mreži (npr. isti kafić).</p></section><section><h2>Izbačeni</h2>' . ($b ?: 'Nema.') . '</section><section><h2>Rang-lista</h2>' . ($l ?: 'Još nema rezultata.') . '</section><form method="get"><button>Osvježi</button></form> ' . $d('izlaz', '', 'Odjavi se'));
