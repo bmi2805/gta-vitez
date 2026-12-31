@@ -64,6 +64,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Farovi, noćna svjetla, mokra cesta | `svjetla.js` |
 | Zvuk grada | `zvuk.js` |
 | Dugmad za vožnju, drift, radari, put na karti | `voznja.js` |
+| Prijedlozi igrača (obrazac) | `prijedlog.js`, server `igraci.php` |
 | Kiosk, bašte, živica i druge sitnice s ulica | `sitnice.js` |
 | Grad: zgrade, kafići, znamenitosti | `svijet.js`, `kafici.js` |
 | Radio stanice | `radio.js` |

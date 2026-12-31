@@ -47,6 +47,7 @@ $s['m'] = array_values(array_filter($s['m'], fn($m) => $sad - $m['t'] < 8));
 // --- posebni zahtjevi: nalozi (nadimak i PIN), oglasna ploča i „duh“ najbolje vožnje
 if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $adr, $sad, $s, $put); }
 if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_kupi') { require __DIR__ . '/igraci.php'; ig_kupi($u['r'], $ja, $sad, $s); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_prij') { require __DIR__ . '/igraci.php'; ig_prijedlog($u['r'], $adr, $sad, $s); }
 if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $adr, $sad, $s['so']); }
 
 // prvo novi fajl pa zamjena, da prekid usred upisa ne ostavi pola fajla
