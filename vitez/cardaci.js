@@ -5,7 +5,7 @@ const X0=7000,R=58;
 DOGRADNJA.push(()=>{let vx=wx(26),vz=wz(92);for(let k=0;k<14;k++){const z=wz(80)+k;if(V.road(vx,z)<-2&&V.road(vx,z)>-5&&!V.bld(vx,z)){vz=z;break}}
 const s={n:'Etno selo Čardaci',vani:true,ox:X0,R,vx,vz,vr:Math.PI/2,kol:[],sjed:[],ulX:0,ulZ:41,ulR:Math.PI,pr:[],kr:[]};V.sobe.push(s);MJESTA.push({n:s.n,x:vx,z:vz});
 s.hit=(x,z)=>{if(Math.hypot(x,z)>R-3)return true;const m=Math.abs(x-most(z))<1.7&&z>-15&&z<15;if(!m&&voda(x,z)>-.35)return true;return s.pr.some(([a,b,w,d,r])=>{const c=Math.cos(r),n=Math.sin(r),u=(x-a)*c-(z-b)*n,v=(x-a)*n+(z-b)*c;return Math.abs(u)<w/2+.35&&Math.abs(v)<d/2+.35})||s.kr.some(([a,b,q])=>Math.hypot(x-a,z-b)<q+.35)};
-s.kbl=(x,z,y)=>y<6&&s.pr.some(([a,b,w,d,r])=>{const c=Math.cos(r),n=Math.sin(r);return Math.abs((x-a)*c-(z-b)*n)<w/2&&Math.abs((x-a)*n+(z-b)*c)<d/2});
+s.kbl=(x,z,y)=>y<6&&s.pr.some(([a,b,w,d,r,nis])=>{if(nis)return false;const c=Math.cos(r),n=Math.sin(r);return Math.abs((x-a)*c-(z-b)*n)<w/2&&Math.abs((x-a)*n+(z-b)*c)<d/2});
 s.ponude=(a,x,z,van)=>{const P=IG.P();if(P.sit){a(0,1,'Ustani',IG.stani);return}a(Math.hypot(x,z-48),5,'Nazad u grad',van);for(const q of s.sjed)if(![...IG.peers.values()].some(p=>Math.hypot(p.x-X0-q.x,p.z-q.z)<.4))a(Math.hypot(x-q.x,z-q.z),1.3,'Sjedni',()=>{P.sit={x:X0+q.x,z:q.z,r:q.r};IG.send(1)})};
 // putokaz na ulazu
 const y=V.h(vx,vz);V.add(V.cyl(.07,.07,3,10),V.mat('#6b4a2c'),vx+1.6,y+1.5,vz);const t=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.7),new THREE.MeshLambertMaterial({map:natpis('ČARDACI','#5a3418'),side:THREE.DoubleSide}));t.position.set(vx+1.5,y+2.7,vz);t.rotation.y=Math.PI/2;V.extra.add(t)});

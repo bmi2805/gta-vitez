@@ -66,7 +66,13 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Marke, prodavnica, vozila, pas, blago, taksi, Fićo, priče o mjestima | `ekonomija.js` |
 | Sedmični događaji (dan, vrijeme, naziv) | `dogadjaji.js` |
 | Kviz (pitanja su na vrhu) i bilijar | `kviz.js` |
-| Stan i namještaj | `stan.js` |
+| Adrese, stan, zvono i namještaj | `stan.js` |
+| Nalozi s PIN-om, prijatelji i ekipe | `nalog.js`, na serveru `dodatno.php` |
+| Škola, dom zdravlja, prodavnica, kuglana (prostorije) | `sobe.js` |
+| Bazen, tobogani, slap i pecanje | `bazen.js` |
+| Šah | `sah.js` |
+| Kuglanje | `kuglanje.js` |
+| Poslovi, pijaca, oglasna ploča, karaoke, autobus, sanke, duh trke | `zivot.js` |
 | Doček Nove godine i vatromet | `docek.js` (za probu van sezone dodaj `?docek` na adresu) |
 | Etno selo Čardaci | `cardaci.js` |
 | Riječi koje se kriju u porukama | `psovke.php` |
