@@ -3,10 +3,10 @@
 const{$,peers,uk,me,log,closeAll,num}=IG,P=()=>IG.P(),SAT=window.SAT,{prozor,dug,mreza,tekst,el}=window.PROZOR;window.MENI=[];
 const cita=(k,o)=>{try{return JSON.parse(localStorage[k])??o}catch{return o}},km=v=>v.toFixed(2).replace('.',',')+' KM';
 const N=Object.assign({k:5,kup:[],pas:0,boja:null,stan:{}},cita('vitezNov',{}));if(!Array.isArray(N.kup))N.kup=[];if(!(N.k>=0))N.k=0;
-const cuvaj=()=>{try{localStorage.vitezNov=JSON.stringify(N)}catch{}crtajN()};
+const cuvaj=()=>{try{localStorage.vitezNov=JSON.stringify(N)}catch{}crtajN();window.STANJE?.pogledaj()};
 const nov=document.createElement('div');nov.id='nov';const css=document.createElement('style');css.textContent='#nov{position:absolute;left:calc(134px + var(--l));top:calc(82px + var(--t));color:#fff;font-weight:600;font-size:15px;text-shadow:0 1px 3px #000a;font-variant-numeric:tabular-nums}.imatrk #nov,.igram #nov{display:none}#mt .kp{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #dde4ee}#mt .kp span{flex:1}#mt .kp button{padding:0 12px}.brava{opacity:.4}';document.head.append(css);$('street').after(nov);
 function crtajN(){nov.textContent=km(N.k)}
-const dupla=()=>!!tekuci();function daj(v,zasto,tiho){if(v>0&&dupla())v*=2;N.k=Math.max(0,Math.round((N.k+v)*100)/100);cuvaj();if(!tiho)log('',(v>0?'+':'−')+km(Math.abs(v))+(zasto?' · '+zasto:''),v>0?'#2f7d4fee':'#5b3a1eee')}
+const dupla=()=>!!tekuci();function daj(v,zasto,tiho){if(v>0&&dupla())v*=2;const pr=N.k;N.k=Math.max(0,Math.round((N.k+v)*100)/100);window.STANJE?.marke(v>0?v:N.k-pr);cuvaj();if(!tiho)log('',(v>0?'+':'−')+km(Math.abs(v))+(zasto?' · '+zasto:''),v>0?'#2f7d4fee':'#5b3a1eee')}
 const plati=(v,z)=>{if(N.k<v){log('','Nemaš dovoljno. Treba '+km(v)+', a imaš '+km(N.k)+'.');return false}daj(-v,z);return true};
 window.NOVAC={daj,plati,km,N,cuvaj,ima:id=>N.kup.includes(id)};
 // zarada iz igara

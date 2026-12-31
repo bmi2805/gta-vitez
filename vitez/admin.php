@@ -14,7 +14,7 @@ $_SESSION['k'] ??= bin2hex(random_bytes(16));
 if (!is_dir(FOLDER)) @mkdir(FOLDER, 0755, true);
 $z = @fopen(FOLDER . '/zakljucaj.php', 'c'); if (!$z || !flock($z, LOCK_EX)) { http_response_code(500); strana('<section>Folder podaci nije upisiv.</section>'); }
 $citaj = function ($f) { $p = FOLDER . '/' . $f; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen(ZAGLAVLJE)), true) : null; return is_array($d) ? $d : []; };
-$pisi = fn($f, $d) => file_put_contents(FOLDER . '/' . $f, ZAGLAVLJE . json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+$pisi = function ($f, $d) { $t = json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); if ($t === false) return false; $t = ZAGLAVLJE . $t; $n = FOLDER . '/novo.tmp.php'; return file_put_contents($n, $t) === strlen($t) && rename($n, FOLDER . '/' . $f); };
 $ip = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . $loz); $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'; $ok = $post && hash_equals($_SESSION['k'], (string)($_POST['k'] ?? ''));
 $tajna = hash('sha256', $loz); $kljuc = '<input type="hidden" name="k" value="' . $_SESSION['k'] . '">';
 if (!hash_equals($tajna, (string)($_SESSION['u'] ?? ''))) {
@@ -40,7 +40,7 @@ if ($ok) {
   if ($a === 'duh') $pisi('duh.php', []);
   if ($a === 'rez') { $r = $citaj('rez.php'); unset($r[(string)($_POST['g'] ?? '')][$id]); $pisi('rez.php', $r); }
   if ($i = $kart($id)) {
-    $naz = 'admin.php?s=igrac&id=' . $id; $x = (string)($_POST['x'] ?? ''); $f = 'i_' . $id . '.php'; $br = str_replace(',', '.', trim($x)); $d = &$i['d']; $d = is_array($d) ? $d : []; $d['kup'] ??= [];
+    $naz = 'admin.php?s=igrac&id=' . $id; $x = (string)($_POST['x'] ?? ''); $f = 'i_' . $id . '.php'; $br = str_replace(',', '.', trim($x)); $srv = isset($i['s']); if ($srv) $i['d'] = ig_pregled($i); $d = &$i['d']; $d = is_array($d) ? $d : []; $d['kup'] ??= [];
     if (($a === 'k' || $a === 'd') && is_numeric($br) && abs((float)$br) <= 1e6 && ($a === 'd' || (float)$br >= 0)) { $v = round((float)$br, 2); ig_naredba($i, $a, $v); $d['k'] = $a === 'k' ? $v : max(0, round(($d['k'] ?? 0) + $v, 2)); }
     if (($a === 'o' || $a === 'u') && isset(STVARI[$x])) { ig_naredba($i, $a, $x); $d['kup'] = array_values(array_diff($d['kup'], [$x])); if ($a === 'o') $d['kup'][] = $x; }
     if (($a === 'ao' || $a === 'au') && ctype_digit($x) && isset(AUTA_IME[(int)$x])) { $m = (int)$x; ig_naredba($i, $a, $m); $d['auto'] ??= ['m' => $m, 'ima' => [], 'fi' => [0], 'b' => '#c9ccd0', 't' => '']; $d['auto']['ima'] = array_values(array_diff($d['auto']['ima'], [$m])); if ($a === 'ao') $d['auto']['ima'][] = $m; elseif (!$d['auto']['ima']) unset($d['auto']); elseif ($d['auto']['m'] === $m) $d['auto']['m'] = $d['auto']['ima'][0]; }
@@ -50,7 +50,8 @@ if ($ok) {
     if ($a === 'ponisti') $i['c'] = [];
     if ($a === 'zabrani') { $i['z'] = $sad + ['h' => 3600, 'd' => 86400, 's' => 604800, 'z' => 3153600000][in_array($x, ['h', 'd', 's', 'z'], true) ? $x : 'h']; if (isset($i['ja'])) { $s['bi'][$i['ja']] = $i['z']; unset($s['i'][$i['ja']]); $cuvajS(); } }
     if ($a === 'dozvoli') { unset($i['z']); if (isset($i['ja'])) { unset($s['bi'][$i['ja']]); $cuvajS(); } }
-    unset($d); if ($a === 'brisi') { @unlink(FOLDER . '/' . $f); foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) { $dn = $citaj(basename($p)); if (isset($dn[$id])) { unset($dn[$id]); $pisi(basename($p), $dn); } } $naz = 'admin.php'; } else $pisi($f, $i);
+    if ($a === 'prebaci' && $srv && $x !== $id && ($o = $kart($x))) { $o['s'] = $i['s']; unset($o['d'], $o['pon']); $o['c'] = []; ig_naredba($o, 'm', 'Vlasnik igre ti je vratio stanje: ' . number_format($o['s']['k'], 2, ',', '.') . ' KM, auta i stvari.'); $pisi('i_' . $x . '.php', $o); $i['s'] = ig_novo(); unset($i['pon']); }
+    unset($d); if ($srv) unset($i['d']); if ($a === 'brisi') { @unlink(FOLDER . '/' . $f); foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) { $dn = $citaj(basename($p)); if (isset($dn[$id])) { unset($dn[$id]); $pisi(basename($p), $dn); } } $naz = 'admin.php'; } else $pisi($f, $i);
   }
   header('Location: ' . $naz); exit;
 }
@@ -63,13 +64,14 @@ $nav = '<nav>'; foreach (['igraci' => 'Igrači', 'posjete' => 'Posjete', 'grad' 
 $kraj = '<p>' . $d('izlaz', '', 'Odjavi se', 'b') . '</p>';
 // stare posjete (90 dana) i igrači kojih nema godinu dana brišu se sami
 foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) if (substr(basename($p), 4, 10) < date('Y-m-d', time() - 90 * 86400)) @unlink($p);
-$svi = []; if ($st !== 'ploca' && $st !== 'lista') foreach (glob(FOLDER . '/i_*.php') ?: [] as $p) { $i = $citaj(basename($p)); if (!$i) continue; if ($i['zad'] < $sad - 365 * 86400 && empty($i['z'])) { @unlink($p); continue; } $svi[substr(basename($p), 2, 16)] = $i; }
+$svi = []; if ($st !== 'ploca' && $st !== 'lista') foreach (glob(FOLDER . '/i_*.php') ?: [] as $p) { $i = $citaj(basename($p)); if (!$i) continue; if ($i['zad'] < $sad - 365 * 86400 && empty($i['z'])) { @unlink($p); continue; } $i['d'] = ig_pregled($i); $svi[substr(basename($p), 2, 16)] = $i; }
 
 if ($st === 'igrac' && ($i = $svi[$_GET['id'] ?? ''] ?? null)) {
   $id = (string)$_GET['id']; $q = $i['d'] ?? []; $ima = $q['kup'] ?? []; $au = $q['auto'] ?? null; $zab = ($i['z'] ?? 0) > $sad;
-  $h = '<section><h2>' . ($onl($i) ? '<i class="on1"></i>' : '') . $e($i['n']) . '</h2><span class="m">' . ($i['nal'] ?? '' ? 'Nalog: ' . $e($i['nal']) : 'Bez naloga, napredak je samo na tom uređaju') . '<br>Zadnji put: ' . $kad($i['zad']) . ($onl($i) && ($q['g'] ?? '') ? ', sad u: ' . $e($q['g']) : '') . '<br>Prvi put: ' . $kad($i['prvi']) . ' · posjeta: ' . (int)$i['pos'] . ' · ukupno: ' . $tr($i['sek']) . '</span></section>';
-  if ($i['c'] ?? []) $h .= '<div class="obav">' . count($i['c']) . ' izmjena čeka. Primijenit će se ' . ($onl($i) ? 'u roku od minute.' : 'kad igrač uđe u igru.') . ' ' . $d('ponisti', $id, 'Poništi čekanje', 'b') . '</div>';
-  $h .= '<section><h2>Marke: ' . $km($q['k'] ?? 0) . '</h2><div class="r">' . $d('d', $id, 'Dodaj', '', '<input name="x" inputmode="text" size="7" placeholder="npr. 50 ili -20" aria-label="Koliko dodati" required>') . $d('k', $id, 'Postavi na', 'b', '<input name="x" inputmode="decimal" size="7" placeholder="npr. 100" aria-label="Postavi na" required>') . '</div></section>';
+  $h = '<section><h2>' . ($onl($i) ? '<i class="on1"></i>' : '') . $e($i['n']) . '</h2><span class="m">' . ($i['nal'] ?? '' ? 'Nalog: ' . $e($i['nal']) : 'Bez naloga. Stanje je kod tebe i vezano za njegov telefon') . '<br>Zadnji put: ' . $kad($i['zad']) . ($onl($i) && ($q['g'] ?? '') ? ', sad u: ' . $e($q['g']) : '') . '<br>Prvi put: ' . $kad($i['prvi']) . ' · posjeta: ' . (int)$i['pos'] . ' · ukupno: ' . $tr($i['sek']) . '</span></section>';
+  $srv = isset($i['s']); if ($i['c'] ?? []) $h .= '<div class="obav">' . ($srv ? 'Upisano. Igrač će vidjeti ' : count($i['c']) . ' izmjena čeka. Primijenit će se ') . ($onl($i) ? 'za najviše minutu.' : 'kad uđe u igru.') . ($srv ? '' : ' ' . $d('ponisti', $id, 'Poništi čekanje', 'b')) . '</div>';
+  if (!$srv) $h .= '<div class="obav">Ovaj igrač još nije ušao u najnoviju verziju, pa su podaci s njegovog telefona.</div>';
+  $h .= '<section><h2>Marke: ' . $km($q['k'] ?? 0) . '</h2>' . (($i['z_d'][0] ?? '') === date('Y-m-d') ? '<p class="m">Danas zaradio/la u igrama: ' . $km($i['z_d'][1]) . '</p>' : '') . '<div class="r">' . $d('d', $id, 'Dodaj', '', '<input name="x" inputmode="text" size="7" placeholder="npr. 50 ili -20" aria-label="Koliko dodati" required>') . $d('k', $id, 'Postavi na', 'b', '<input name="x" inputmode="decimal" size="7" placeholder="npr. 100" aria-label="Postavi na" required>') . '</div></section>';
   $red = fn($t, $im, $da, $ne, $v, $dod = '') => '<div' . ($im ? ' class="ima"' : '') . '><span>' . $e($t) . $dod . '</span>' . ($im ? $d($ne, $id, 'Zaključaj', 'b', $hx($v)) : $d($da, $id, 'Otključaj', '', $hx($v))) . '</div>';
   $h .= '<section><h2>Auta</h2>' . ($au ? '<p class="m">Vozi: ' . $e(AUTA_IME[$au['m']]) . ', tablice ' . $e($au['t'] ?: '–') . ' <span style="display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid #888;vertical-align:-3px;background:' . $e($au['b']) . '"></span></p>' : '<p class="m">Još nema svoje auto.</p>') . '<div class="v">'; foreach (AUTA_IME as $m => $t) $h .= $red($t, in_array($m, $au['ima'] ?? [], true), 'ao', 'au', $m); $h .= '</div>';
   if ($au) { $h .= '<h3>Felge</h3><div class="v">'; foreach (FELGE_IME as $m => $t) $h .= $red($t, in_array($m, $au['fi'] ?? [], true), 'fo', 'fu', $m); $h .= '</div>'; }
@@ -77,7 +79,8 @@ if ($st === 'igrac' && ($i = $svi[$_GET['id'] ?? ''] ?? null)) {
   $h .= '<section><h2>Poruka igraču</h2>' . $d('m', $id, 'Pošalji', '', '<input name="x" maxlength="300" size="30" placeholder="Vidjet će je u igri" aria-label="Poruka" required>') . '</section>';
   $pv = ''; for ($n = 0; $n < 90; $n++) { $dan = date('Y-m-d', strtotime("-$n day")); foreach (array_reverse($citaj('dan_' . $dan . '.php')[$id] ?? []) as [$o, $do]) $pv .= '<div class="r"><span>' . date('j.n.Y.', $o) . '</span>' . date('H:i', $o) . ' – ' . date('H:i', $do) . ' <span class="m" style="flex:none">' . $tr($do - $o) . '</span></div>'; }
   $h .= '<section><h2>Kad je bio/la</h2>' . ($pv ?: 'Nema zapisa.') . '</section><section><h2>Zabrana</h2>' . ($zab ? '<p>Zabranjeno ' . ($i['z'] > $sad + 3e8 ? 'zauvijek' : 'do ' . date('j.n.Y. H:i', (int)$i['z'])) . '.</p>' . $d('dozvoli', $id, 'Pusti nazad') : $d('zabrani', $id, 'Zabrani ulaz', 'c', '<select name="x" aria-label="Koliko dugo"><option value="h">1 sat</option><option value="d">1 dan</option><option value="s">7 dana</option><option value="z">Zauvijek</option></select>')) . '<p class="m">Važi za uređaj ili nalog ovog igrača, ne za cijelu mrežu.</p></section>';
-  $h .= '<section><details><summary>Izbriši karton</summary><p class="m">Briše ovaj zapis i posjete. Napredak u igri ostaje igraču, a karton se napravi ponovo kad uđe.</p>' . $d('brisi', $id, 'Izbriši karton', 'c') . '</details></section>';
+  if ($srv && count($svi) > 1) { $op = ''; $sv = $svi; uasort($sv, fn($a, $b) => $b['zad'] <=> $a['zad']); foreach (array_slice($sv, 0, 100, true) as $k => $o) if ($k !== $id) $op .= '<option value="' . $k . '">' . $e($o['n']) . ' (' . $kad($o['zad']) . ', ' . $km($o['d']['k'] ?? 0) . ')</option>'; $h .= '<section><details><summary>Prebaci sve na drugi telefon</summary><p class="m">Za igrača koji je promijenio ili izgubio telefon. Neka prvo uđe u igru na novom, pa ga izaberi ovdje. Marke, auta, stvari i stan prelaze tamo i zamjenjuju ono što tamo ima, a ovaj karton kreće ispočetka.</p>' . $d('prebaci', $id, 'Prebaci', '', '<select name="x" aria-label="Na koga">' . $op . '</select>') . '</details></section>'; }
+  $h .= '<section><details><summary>Izbriši karton</summary><p class="m">Briše igraču marke, auta, stvari, stan i posjete. Kad opet uđe, kreće ispočetka.</p>' . $d('brisi', $id, 'Izbriši karton', 'c') . '</details></section>';
   strana('<p><a href="admin.php">← Svi igrači</a></p>' . $h . $kraj, $nav);
 }
 if ($st === 'posjete') {
