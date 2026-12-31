@@ -59,6 +59,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 
 | Oblast | Fajlovi |
 | --- | --- |
+| Auta: modeli, boje, promet i sudar | `auta.js` |
 | Grad: zgrade, kafići, znamenitosti | `svijet.js`, `kafici.js` |
 | Radio stanice | `radio.js` |
 | Košarka, penali, trka, skrivača | `sport.js` |
