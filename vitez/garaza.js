@@ -21,7 +21,9 @@ const makni=id=>{const q=nadji(id);if(q){skini(q.g);V.scene.remove(q.g);T.splice
 function javi(){const g=moje();if(!g){delete IG.dod.ga;return}const z=[g.m,hex(g.b),g.f||0,g.t||''],q=nadji('ja');if(q&&P().auto?.i!==-2)z.push(+q.x.toFixed(1),+q.z.toFixed(1),+q.r.toFixed(2));IG.dod.ga=z;IG.send(1)}
 function parkiraj(x,z,r){const g=moje();if(!g)return;ja=postavi('ja',g.m,hex(g.b),g.f||0,g.t||'',x,z,r);javi()}
 const kuci=()=>{const d=dom();if(d)parkiraj(d.x,d.z,d.r)};
-window.GARAZA={uzmi(){const q=nadji('ja');if(!q)return null;const z={x:q.x,z:q.z,a:q.r,mod:q.mod,boja:q.boja};makni('ja');return z},ostavi(x,z,r){parkiraj(x,z,r)},kuci,moje,ukrasi};
+// izmjene iz vlasnikovog panela
+const osvj=()=>{window.NOVAC.cuvaj();const p=P();if(p.auto?.i===-2){if(moje()){p.auto.mod=N().auto.m;p.auto.boja=hex(N().auto.b);IG.dod.mo=p.auto.mod;IG.autoModel(p,p.auto.boja,0,p.auto.mod);javi();return}IG.izAuta()}if(moje()){const q=nadji('ja');q?parkiraj(q.x,q.z,q.r):kuci()}else{makni('ja');javi();IG.send(1)}};
+window.GARAZA={otkljucaj(m){if(!AUTA[m])return;const s=N().auto||={ima:[],m,b:'#c9ccd0',f:0,fi:[0],t:broj()};s.ima.includes(m)||s.ima.push(m);osvj()},oduzmi(m){const s=N().auto;if(!s)return;s.ima=s.ima.filter(x=>x!==m);if(!s.ima.length)N().auto=null;else if(s.m===m)s.m=s.ima[0];osvj()},felge(i,da){const s=N().auto;if(!s||!FEL[i])return;s.fi=(s.fi||[0]).filter(x=>x!==i);if(da)s.fi.push(i);else if(s.f===i)s.f=0;osvj()},uzmi(){const q=nadji('ja');if(!q)return null;const z={x:q.x,z:q.z,a:q.r,mod:q.mod,boja:q.boja};makni('ja');return z},ostavi(x,z,r){parkiraj(x,z,r)},kuci,moje,ukrasi};
 function sjedi(){const g=moje();if(!g||!nadji('ja'))return;IG.uAuto(-2,0,hex(g.b));javi();window.ZVUK?.vrata()}
 IG.pon.push((L,a)=>{const p=P(),q=nadji('ja');if(!q||p.auto||p.suv||IG.soba()>=0)return;a(Math.hypot(q.x-p.x,q.z-p.z),3.2,'Sjedi u svoje auto',sjedi)});
 // --- izlog i podešavanje

@@ -82,7 +82,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Doček Nove godine i vatromet | `docek.js` (za probu van sezone dodaj `?docek` na adresu) |
 | Etno selo Čardaci | `cardaci.js` |
 | Riječi koje se kriju u porukama | `psovke.php` |
-| Admin stranica | `admin.php` (lozinka je samo na serveru) |
+| Vlasnikov panel: igrači, marke, auta, posjete | `admin.php`, `igraci.php`, u igri `stanje.js` (lozinka je samo na serveru) |
 | Igra: auto, likovi, pikado | `igra.js` |
 | Čovječe, ne ljuti se i turnir u pikadu | `igre.js` |
 | Izgled: meni, dugmad, tekstovi | `index.html` |
