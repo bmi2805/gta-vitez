@@ -6,7 +6,6 @@ $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.p
 if (!is_array($pod)) $pod = [];
 define('MAX_IGRACA', (int)($pod['max_igraca'] ?? 40));
 define('MAX_PO_ADRESI', (int)($pod['max_po_adresi'] ?? 12));
-define('DNEVNA_ZARADA', max(1, (int)($pod['dnevna_zarada'] ?? 200)));
 define('LOZINKA', (string)($pod['lozinka'] ?? ''));
 const FOLDER = __DIR__ . '/podaci';
 
@@ -77,7 +76,7 @@ foreach (array_slice(is_array($u['m'] ?? null) ? $u['m'] : [], 0, 12) as $m) {
 }
 // --- rang-lista: vrijeme trke i bodovi se pamte kao najbolji, pobjede se sabiraju
 // igra => [vrsta, najmanje, najviše]; 'min' = manje je bolje, 'max' = više je bolje, 'zbir' = sabira se po jedan
-const IGRE = ['trka' => ['min', 45, 1200], 'kos' => ['max', 1, 90], 'penali' => ['zbir', 1, 1], 'pikado' => ['zbir', 1, 1], 'covjece' => ['zbir', 1, 1], 'skrivaca' => ['zbir', 1, 1], 'zadaci' => ['zbir', 1, 1], 'spust' => ['min', 15, 900], 'bilijar' => ['zbir', 1, 1], 'kviz' => ['zbir', 1, 1], 'blago' => ['zbir', 1, 1], 'taksi' => ['zbir', 1, 1], 'riba' => ['max', 0.1, 14], 'kuglanje' => ['max', 1, 150], 'sah' => ['zbir', 1, 1], 'posao' => ['zbir', 1, 1], 'sanke' => ['min', 12, 900], 'drift' => ['max', 50, 30000], 'radar' => ['max', 40, 170]];
+const IGRE = ['trka' => ['min', 45, 1200], 'kos' => ['max', 1, 90], 'penali' => ['zbir', 1, 1], 'pikado' => ['zbir', 1, 1], 'covjece' => ['zbir', 1, 1], 'skrivaca' => ['zbir', 1, 1], 'zadaci' => ['zbir', 1, 1], 'spust' => ['min', 15, 900], 'bilijar' => ['zbir', 1, 1], 'kviz' => ['zbir', 1, 1], 'blago' => ['zbir', 1, 1], 'taksi' => ['zbir', 1, 1], 'riba' => ['max', 0.1, 14], 'kuglanje' => ['max', 1, 150], 'sah' => ['zbir', 1, 1], 'posao' => ['zbir', 1, 1], 'sanke' => ['min', 12, 900], 'drift' => ['max', 50, 30000], 'radar' => ['max', 40, 210]];
 $rez = null;
 if (!empty($u['rez']) || !empty($u['lista'])) {
   $rp = FOLDER . '/rez.php';
