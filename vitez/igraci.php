@@ -112,3 +112,19 @@ function ig_prijedlog($r, $adr, $sad, $s) {
   $L[] = ['i' => bin2hex(random_bytes(6)), 'k' => $kl, 'n' => $red($r['n'] ?? '', 16) ?: 'Gost', 'e' => $em, 't' => $t, 'v' => (int)$sad, 'p' => 0];
   foreach ([$kl, 'm' . $adr, 'sve'] as $k) $g[$k][] = (int)$sad; if (!ig_pisi('prijedlozi.php', $L)) kraj(500, ['g' => 'Nije sačuvano, probaj ponovo.']); ig_pisi('prijgr.php', $g); kraj(200, ['ok' => 1]);
 }
+
+// poruke u gradu: čuvaju se 7 dana da vlasnik vidi ružne komentare. Jedan red po poruci; glas se ne čuva.
+const POR_DANA = 7;
+function ig_poruka(&$P, $ja, $pun, $d, $pol, $ljudi, $sad) {
+  if (trim($pun) === '') return;
+  if (empty($P['kl']) && ($q = ig_nadji($ja))) $P['kl'] = substr($q[0], 2, 16);
+  $svi = ($d['all'] ?? false) === true; $cu = [];
+  if (!$svi && is_array($pol)) foreach ($ljudi as $k => $p) { $a = $p['p']['p'] ?? null; if ($k !== $ja && $sad - $p['t'] < 12 && is_array($a) && ($a[5] ?? 0) === ($pol[5] ?? 0) && hypot((float)($a[0] ?? 0) - (float)($pol[0] ?? 0), (float)($a[1] ?? 0) - (float)($pol[1] ?? 0)) <= 62) $cu[] = (string)($p['p']['n'] ?? 'Gost'); }
+  $f = FOLDER . '/por_' . date('Y-m-d', (int)$sad) . '.php'; $ima = is_file($f); if ($ima && filesize($f) > 3e6) return;
+  if (!$ima) ig_poruke_brisi();
+  file_put_contents($f, ($ima ? '' : ZAGLAVLJE) . json_encode(['v' => (int)$sad, 'i' => bin2hex(random_bytes(4)), 'k' => $P['kl'] ?? '', 'n' => (string)($P['p']['n'] ?? 'Gost'), 't' => $pun, 'r' => $d['t'] !== $pun ? 1 : 0, 's' => $svi ? 1 : 0, 'c' => array_slice($cu, 0, 8)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND);
+}
+function ig_poruke_brisi() { foreach (glob(FOLDER . '/por_*.php') ?: [] as $p) if (substr(basename($p), 4, 10) <= date('Y-m-d', time() - POR_DANA * 86400)) @unlink($p); }
+function ig_poruke() { $o = []; foreach (glob(FOLDER . '/por_*.php') ?: [] as $p) foreach (array_slice(file($p, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], 1) as $r) if (is_array($x = json_decode($r, true))) $o[] = $x; return array_reverse($o); }
+// briše jednu poruku ($i) ili sve poruke jednog igrača ($k)
+function ig_poruke_makni($i, $k = '') { foreach (glob(FOLDER . '/por_*.php') ?: [] as $p) { $L = file($p, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []; $z = array_shift($L); $N = array_filter($L, function ($r) use ($i, $k) { $x = json_decode($r, true); return is_array($x) && !($i !== '' && $x['i'] === $i) && !($k !== '' && $x['k'] === $k); }); if (count($N) !== count($L)) file_put_contents($p, $z . "\n" . implode('', array_map(fn($r) => $r . "\n", $N))); } }
