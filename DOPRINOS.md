@@ -67,6 +67,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Prijedlozi igrača (obrazac) | `prijedlog.js`, server `igraci.php` |
 | Kiosk, bašte, živica i druge sitnice s ulica | `sitnice.js` |
 | Grad: zgrade, kafići, znamenitosti | `svijet.js`, `kafici.js` |
+| Unutrašnjost lokala po slikama (Ganga, City, Tropico, Bagdad, Maccao) | `lokali.js` |
 | Radio stanice | `radio.js` |
 | Košarka, penali, trka, skrivača | `sport.js` |
 | Meni, svoj lik, pokreti, suvozač, slika, rang-lista, zadatak dana, vrijeme | `dodaci.js` |
