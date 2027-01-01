@@ -60,7 +60,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Oblast | Fajlovi |
 | --- | --- |
 | Auta: modeli, boje, promet i sudar | `auta.js` |
-| Tvoje auto: kupovina, boja, felge, tablice | `garaza.js` |
+| Tvoje auto: kupovina, boja, felge, tablice, motor, nitro, spojler, neon (cijene upiši i u `igraci.php`) | `garaza.js` |
 | Farovi, noćna svjetla, mokra cesta | `svjetla.js` |
 | Zvuk grada | `zvuk.js` |
 | Dugmad za vožnju, drift, radari, put na karti | `voznja.js` |
@@ -76,12 +76,12 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Kviz (pitanja su na vrhu) i bilijar | `kviz.js` |
 | Adrese, stan, zvono i namještaj | `stan.js` |
 | Nalozi s PIN-om, prijatelji i ekipe | `nalog.js`, na serveru `dodatno.php` |
-| Škola, dom zdravlja, prodavnica, kuglana (prostorije) | `sobe.js` |
+| Škola, dom zdravlja, prodavnica, kuglana, Maestral, Isoje (prostorije) | `sobe.js` |
 | Bazen, tobogani, slap i pecanje | `bazen.js` |
 | Prelazi, breze i pano | `ulice.js` |
 | Šah | `sah.js` |
 | Kuglanje | `kuglanje.js` |
-| Poslovi, pijaca, oglasna ploča, karaoke, autobus, sanke, duh trke | `zivot.js` |
+| Poslovi (dostava, poštar, konobar), pijaca, oglasna ploča, karaoke, autobus, sanke, duh trke | `zivot.js` |
 | Doček Nove godine i vatromet | `docek.js` (za probu van sezone dodaj `?docek` na adresu) |
 | Etno selo Čardaci | `cardaci.js` |
 | Riječi koje se kriju u porukama | `psovke.php` |
