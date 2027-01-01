@@ -84,6 +84,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Doček Nove godine i vatromet | `docek.js` (za probu van sezone dodaj `?docek` na adresu) |
 | Etno selo Čardaci | `cardaci.js` |
 | Riječi koje se kriju u porukama | `psovke.php` |
+| Nacionalne uvrede (poruka se ne pušta, stiže opomena) | `nacionalno.php` |
 | Vlasnikov panel: igrači, marke, auta, posjete, poruke (7 dana) | `admin.php`, `igraci.php`, u igri `stanje.js` (lozinka je samo na serveru) |
 | Stanje igrača vodi server: marke, stvari, kupovina, pijaca | `igraci.php`, u igri `stanje.js`. Kad mijenjaš ili dodaješ cijenu u igri, promijeni je i u `CIJENE` u `igraci.php` |
 | Igra: auto, likovi, pikado | `igra.js` |
