@@ -95,6 +95,9 @@ if (!empty($u['rez']) || !empty($u['lista'])) {
     }
   }
 }
+// obavijest vlasnika svima: šalje se dok je igrač ne potvrdi; 'vid' broji koliko ih je dobilo
+$obv = null; $q = $s['ob'] ?? null;
+if ($q && $q['do'] > $sad && isset($u['ob']) && (int)$u['ob'] < $q['i']) { $obv = [$q['i'], $q['t']]; if (($P['ob'] ?? 0) !== $q['i']) { $P['ob'] = $q['i']; $s['ob']['vid']++; } }
 unset($P);
 if (count($s['m']) > 400) $s['m'] = array_slice($s['m'], -400);
 snimi($put, $s);
@@ -112,6 +115,6 @@ if ($n >= 0) foreach ($s['m'] as $m) {
   $po[] = ['o' => $m['o'], 'k' => $m['k'], 'd' => $m['d']];
 }
 $od = ['ja' => $ja, 'vr' => (int)round(microtime(true) * 1000), 'v' => $s['v'], 'n' => $s['n'], 'svi' => array_map('strval', array_keys($s['i'])), 'lj' => (object)$lj, 'm' => $po, 'odb' => $odb];
-if ($opo) $od['opo'] = $opo;
+if ($opo) $od['opo'] = $opo; if ($obv) $od['ob'] = $obv;
 if ($rez !== null) { $od['lista'] = new stdClass; foreach ($rez as $k => $L) $od['lista']->$k = array_map(fn($x) => [$x['n'], $x['v']], array_slice(array_values($L), 0, 10)); }
 kraj(200, $od);

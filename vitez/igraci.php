@@ -149,8 +149,8 @@ function ig_razgovori($por, $svi) {
 function ig_karton(&$P, $ja) { if (empty($P['kl']) && ($q = ig_nadji($ja))) $P['kl'] = substr($q[0], 2, 16); return empty($P['kl']) ? [] : ig_citaj('i_' . $P['kl'] . '.php'); }
 function ig_cuti(&$P, $ja, $sad) { $i = ig_karton($P, $ja); $do = (int)($i['mut'] ?? $P['mut'] ?? 0); return $do > $sad ? ['v' => 3, 'min' => (int)ceil(($do - $sad) / 60)] : null; }
 function ig_opomeni(&$P, $ja, $vr, $sad) {
-  $i = ig_karton($P, $ja); $A = array_values(array_filter($i['ao'] ?? $P['ao'] ?? [], fn($x) => $x[0] > $sad - 7 * 86400)); $A[] = [(int)$sad, $vr]; $A = array_slice($A, -60);
+  $i = ig_karton($P, $ja); $A = array_values(array_filter($i['ao'] ?? $P['ao'] ?? [], fn($x) => $x[0] > $sad - 7 * 86400)); $A[] = [(int)$sad, $vr]; $A = array_slice($A, -60); $uk = $i['aou'] ?? [0, 0]; if (!isset($i['aou'])) foreach ($i['ao'] ?? [] as $x) $uk[$x[1] === 2 ? 1 : 0]++; $uk[$vr === 2 ? 1 : 0]++;
   $n = count(array_filter($A, fn($x) => $x[0] > $sad - 86400)); $min = $n % 3 ? 0 : ($n === 3 ? 15 : 60); $P['ao'] = $A; if ($min) $P['mut'] = (int)$sad + $min * 60;
-  if ($i) { $i['ao'] = $A; if ($min) $i['mut'] = (int)$sad + $min * 60; ig_pisi('i_' . $P['kl'] . '.php', $i); }
+  if ($i) { $i['ao'] = $A; $i['aou'] = $uk; if ($min) $i['mut'] = (int)$sad + $min * 60; ig_pisi('i_' . $P['kl'] . '.php', $i); }
   return ['v' => $vr, 'n' => $n, 'jos' => $n % 3 ? 3 - $n % 3 : 0, 'min' => $min];
 }
