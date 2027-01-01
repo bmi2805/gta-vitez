@@ -118,13 +118,30 @@ const POR_DANA = 7;
 function ig_poruka(&$P, $ja, $pun, $d, $pol, $ljudi, $sad) {
   if (trim($pun) === '') return;
   if (empty($P['kl']) && ($q = ig_nadji($ja))) $P['kl'] = substr($q[0], 2, 16);
-  $svi = ($d['all'] ?? false) === true; $cu = [];
-  if (!$svi && is_array($pol)) foreach ($ljudi as $k => $p) { $a = $p['p']['p'] ?? null; if ($k !== $ja && $sad - $p['t'] < 12 && is_array($a) && ($a[5] ?? 0) === ($pol[5] ?? 0) && hypot((float)($a[0] ?? 0) - (float)($pol[0] ?? 0), (float)($a[1] ?? 0) - (float)($pol[1] ?? 0)) <= 62) $cu[] = (string)($p['p']['n'] ?? 'Gost'); }
+  $svi = ($d['all'] ?? false) === true; $cu = []; $cj = []; $oz = fn($q) => substr(sha1((string)$q), 0, 10);
+  if (!$svi && is_array($pol)) foreach ($ljudi as $k => $p) { $a = $p['p']['p'] ?? null; if ($k !== $ja && $sad - $p['t'] < 12 && is_array($a) && ($a[5] ?? 0) === ($pol[5] ?? 0) && hypot((float)($a[0] ?? 0) - (float)($pol[0] ?? 0), (float)($a[1] ?? 0) - (float)($pol[1] ?? 0)) <= 62) { $cu[] = (string)($p['p']['n'] ?? 'Gost'); $cj[] = $oz($k); } }
   $f = FOLDER . '/por_' . date('Y-m-d', (int)$sad) . '.php'; $ima = is_file($f); if ($ima && filesize($f) > 3e6) return;
   if (!$ima) ig_poruke_brisi();
-  file_put_contents($f, ($ima ? '' : ZAGLAVLJE) . json_encode(['v' => (int)$sad, 'i' => bin2hex(random_bytes(4)), 'k' => $P['kl'] ?? '', 'n' => (string)($P['p']['n'] ?? 'Gost'), 't' => $pun, 'r' => $d['t'] !== $pun ? 1 : 0, 's' => $svi ? 1 : 0, 'c' => array_slice($cu, 0, 8)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND);
+  file_put_contents($f, ($ima ? '' : ZAGLAVLJE) . json_encode(['v' => (int)$sad, 'i' => bin2hex(random_bytes(4)), 'k' => $P['kl'] ?? '', 'n' => (string)($P['p']['n'] ?? 'Gost'), 't' => $pun, 'r' => $d['t'] !== $pun ? 1 : 0, 's' => $svi ? 1 : 0, 'c' => array_slice($cu, 0, 12), 'j' => $oz($ja), 'u' => array_slice($cj, 0, 12)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND);
 }
 function ig_poruke_brisi() { foreach (glob(FOLDER . '/por_*.php') ?: [] as $p) if (substr(basename($p), 4, 10) <= date('Y-m-d', time() - POR_DANA * 86400)) @unlink($p); }
 function ig_poruke() { $o = []; foreach (glob(FOLDER . '/por_*.php') ?: [] as $p) foreach (array_slice(file($p, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], 1) as $r) if (is_array($x = json_decode($r, true))) $o[] = $x; return array_reverse($o); }
 // briše jednu poruku ($i) ili sve poruke jednog igrača ($k)
 function ig_poruke_makni($i, $k = '') { foreach (glob(FOLDER . '/por_*.php') ?: [] as $p) { $L = file($p, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []; $z = array_shift($L); $N = array_filter($L, function ($r) use ($i, $k) { $x = json_decode($r, true); return is_array($x) && !($i !== '' && $x['i'] === $i) && !($k !== '' && $x['k'] === $k); }); if (count($N) !== count($L)) file_put_contents($p, $z . "\n" . implode('', array_map(fn($r) => $r . "\n", $N))); } }
+// slaže poruke u razgovore za panel: ko je koga čuo i odgovorio mu u roku od 10 minuta. $por je od najnovije, $svi su kartoni.
+function ig_razgovori($por, $svi) {
+  $H = []; $N = []; $ime = []; foreach ($svi as $k => $i) { if (isset($i['ja'])) $H[substr(sha1((string)$i['ja']), 0, 10)] = (string)$k; $N[$i['n']][$k] = 1; }
+  foreach ($por as $x) if ($x['k'] !== '') { if (isset($x['j'])) $H[$x['j']] ??= $x['k']; $N[$x['n']][$x['k']] = 1; }
+  $ko = function ($n, $j) use ($H, $N, &$ime) { $k = $H[$j] ?? (isset($N[$n]) && count($N[$n]) === 1 ? (string)array_key_first($N[$n]) : 'n:' . $n); $ime[$k] = $n; return $k; };
+  $G = []; $ot = [];
+  foreach (array_reverse($por) as $x) {
+    $w = $x['k'] !== '' ? $x['k'] : $ko($x['n'], $x['j'] ?? ''); $ime[$w] = $x['n']; $bl = []; foreach ($x['c'] as $q => $n) $bl[$ko($n, $x['u'][$q] ?? '')] = 1; unset($bl[$w]);
+    $naj = null; foreach ($ot as $q => $_) { $g = $G[$q]; if ($x['v'] - $g['zad'] > 600) { unset($ot[$q]); continue; }
+      if (count($g['m']) >= 80) { unset($ot[$q]); continue; }
+      if ($g['s'] !== $x['s']) continue;
+      if ($x['s'] || $x['v'] - ($g['cuo'][$w] ?? 0) <= 600 || isset($g['pis'][$w]) && ($bl ? array_intersect_key($bl, $g['pis'] + $g['cuo']) : count($g['pis']) === 1 && !$g['cuo'])) if ($naj === null || $g['zad'] >= $G[$naj]['zad']) $naj = $q; }
+    if ($naj === null) { $naj = count($G); $G[] = ['id' => $x['i'], 's' => $x['s'], 'od' => $x['v'], 'zad' => 0, 'pis' => [], 'cuo' => [], 'r' => 0, 'rz' => 0, 'm' => []]; $ot[$naj] = 1; }
+    $x['w'] = $w; $x['bl'] = array_keys($bl); $G[$naj]['m'][] = $x; $G[$naj]['zad'] = $x['v']; $G[$naj]['pis'][$w] = ($G[$naj]['pis'][$w] ?? 0) + 1; foreach ($bl as $q => $_) $G[$naj]['cuo'][$q] = $x['v']; if ($x['r']) { $G[$naj]['r']++; $G[$naj]['rz'] = $x['v']; }
+  }
+  return [array_reverse($G), $ime];
+}
