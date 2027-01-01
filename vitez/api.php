@@ -1,6 +1,6 @@
 <?php
 // Mali server za Vitez 3D: čuva ko je trenutno u gradu i kratko prenosi poruke i glas.
-// Igrač nestaje nakon 12 s tišine, a poruka nakon 8 s. Trajno se čuvaju rang-lista, nalozi i kartoni igrača za vlasnikov panel (igraci.php).
+// Igrač nestaje nakon 12 s tišine, a poruka nakon 8 s. Tekst poruka vlasnik u panelu vidi još 7 dana. Trajno se čuvaju rang-lista, nalozi i kartoni igrača za vlasnikov panel (igraci.php).
 // Podešavanja su u podesavanja.php (nije u Gitu, pravi se samo na serveru). Ovo su vrijednosti ako tog fajla nema.
 $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.php' : [];
 if (!is_array($pod)) $pod = [];
@@ -45,9 +45,9 @@ if (isset($s['bi'][$ja])) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($s['b
 $s['m'] = array_values(array_filter($s['m'], fn($m) => $sad - $m['t'] < 8));
 
 // --- posebni zahtjevi: nalozi (nadimak i PIN), oglasna ploča i „duh“ najbolje vožnje
-if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $adr, $sad, $s, $put); }
-if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_kupi') { require __DIR__ . '/igraci.php'; ig_kupi($u['r'], $ja, $sad, $s); }
-if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_prij') { require __DIR__ . '/igraci.php'; ig_prijedlog($u['r'], $adr, $sad, $s); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require_once __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $adr, $sad, $s, $put); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_kupi') { require_once __DIR__ . '/igraci.php'; ig_kupi($u['r'], $ja, $sad, $s); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_prij') { require_once __DIR__ . '/igraci.php'; ig_prijedlog($u['r'], $adr, $sad, $s); }
 if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $adr, $sad, $s['so']); }
 
 // prvo novi fajl pa zamjena, da prekid usred upisa ne ostavi pola fajla
@@ -71,7 +71,7 @@ $odb = 0;
 foreach (array_slice(is_array($u['m'] ?? null) ? $u['m'] : [], 0, 12) as $m) {
   $t = $m['t'] ?? ''; $d = $m['d'] ?? null;
   if (!in_array($t, ['chat', 'glas'], true) || !is_array($d) || strlen(json_encode($d)) > 4096 || $P['z'] < 1) { $odb++; continue; }
-  if ($t === 'chat') { if (!is_string($d['t'] ?? null)) { $odb++; continue; } $d['t'] = cisti(mb_substr($d['t'], 0, 140, 'UTF-8')); }
+  if ($t === 'chat') { if (!is_string($d['t'] ?? null)) { $odb++; continue; } $pun = mb_substr(mb_scrub($d['t'], 'UTF-8'), 0, 140, 'UTF-8'); $d['t'] = cisti($pun); require_once __DIR__ . '/igraci.php'; ig_poruka($P, $ja, $pun, $d, $pol, $s['i'], $sad); }
   $P['z'] -= 1;
   $s['m'][] = ['n' => $s['n']++, 't' => $sad, 'o' => $ja, 'k' => $t, 'd' => $d, 'p' => $pol];
 }
