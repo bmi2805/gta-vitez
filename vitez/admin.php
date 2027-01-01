@@ -29,6 +29,7 @@ if (!hash_equals($tajna, (string)($_SESSION['u'] ?? ''))) {
 require __DIR__ . '/psovke_fn.php'; require __DIR__ . '/igraci.php';
 $s = $citaj('stanje.php'); $s['i'] ??= []; $s['b'] ??= []; $s['bi'] ??= []; $sad = microtime(true);
 $cuvajS = function () use (&$s, $pisi) { $x = $s; foreach (['i', 'b', 'bi'] as $q) $x[$q] = (object)$x[$q]; $pisi('stanje.php', $x); };
+$nalF = fn($ime) => 'n_' . substr(hash_hmac('sha256', mb_strtolower((string)$ime, 'UTF-8'), (string)($s['so'] ?? '')), 0, 32) . '.php';
 $kart = fn($k) => preg_match('/^[a-f0-9]{16}$/', (string)$k) ? $citaj('i_' . $k . '.php') : [];
 $st = (string)($_GET['s'] ?? 'igraci');
 if ($ok) {
@@ -54,6 +55,7 @@ if ($ok) {
     if (($a === 'fo' || $a === 'fu') && ctype_digit($x) && isset(FELGE_IME[(int)$x], $d['auto'])) { $m = (int)$x; ig_naredba($i, $a, $m); $d['auto']['fi'] = array_values(array_diff($d['auto']['fi'], [$m])); if ($a === 'fo') $d['auto']['fi'][] = $m; }
     if ($a === 'sve') { foreach (STVARI as $q => $_) if (!in_array($q, $d['kup'], true)) { ig_naredba($i, 'o', $q); $d['kup'][] = $q; } foreach (AUTA_IME as $m => $_) if (!in_array($m, $d['auto']['ima'] ?? [], true)) { ig_naredba($i, 'ao', $m); $d['auto'] ??= ['m' => $m, 'ima' => [], 'fi' => [0], 'b' => '#c9ccd0', 't' => '']; $d['auto']['ima'][] = $m; } foreach (FELGE_IME as $m => $_) if (!in_array($m, $d['auto']['fi'], true)) { ig_naredba($i, 'fo', $m); $d['auto']['fi'][] = $m; } }
     if ($a === 'm' && trim($x) !== '') ig_naredba($i, 'm', mb_substr(trim($x), 0, 300, 'UTF-8'));
+    if ($a === 'pin' && ($i['nal'] ?? '') !== '' && ($q = $citaj($nalF($i['nal'])))) { $np = (string)random_int(100000, 999999); $q['p'] = password_hash($np, PASSWORD_DEFAULT); unset($q['rk']); if ($pisi($nalF($i['nal']), $q)) $_SESSION['pin'] = [$id, $np]; }
     if ($a === 'pisi') unset($i['mut'], $i['ao'], $i['aou']);
     if ($a === 'opbris') unset($i['mut'], $i['ao'], $i['aou'], $i['op']);
     if ($a === 'opomena') $i['op'] = ($i['op'] ?? 0) + 1;
@@ -84,6 +86,8 @@ $svi = []; if ($st !== 'ploca' && $st !== 'lista') foreach (glob(FOLDER . '/i_*.
 if ($st === 'igrac' && ($i = $svi[$_GET['id'] ?? ''] ?? null)) {
   $id = (string)$_GET['id']; $q = $i['d'] ?? []; $ima = $q['kup'] ?? []; $au = $q['auto'] ?? null; $zab = ($i['z'] ?? 0) > $sad;
   $h = '<section><h2>' . ($onl($i) ? '<i class="on1"></i>' : '') . $e($i['n']) . '</h2><span class="m">' . ($i['nal'] ?? '' ? 'Nalog: ' . $e($i['nal']) : 'Bez naloga. Stanje je kod tebe i vezano za njegov telefon') . '<br>Zadnji put: ' . $kad($i['zad']) . ($onl($i) && ($q['g'] ?? '') ? ', sad u: ' . $e($q['g']) : '') . '<br>Prvi put: ' . $kad($i['prvi']) . ' · posjeta: ' . (int)$i['pos'] . ' · ukupno: ' . $tr($i['sek']) . '</span></section>';
+  if (($i['nal'] ?? '') !== '') { $nl = $citaj($nalF($i['nal'])); $np = ($_SESSION['pin'][0] ?? '') === $id ? $_SESSION['pin'][1] : ''; unset($_SESSION['pin']);
+    $h .= '<section><h2>Nalog</h2>' . ($nl ? '<p>Nadimak za prijavu: <b>' . $e($nl['ime']) . '</b><br>Email: ' . (!empty($nl['em']) ? '<a href="mailto:' . $e($nl['em']) . '">' . $e($nl['em']) . '</a>' : 'nije upisan') . '</p>' . ($np ? '<div class="obav">Novi PIN je <b>' . $np . '</b>. Pošalji ga igraču, ovdje se više neće prikazati. U igri ga može promijeniti.</div>' : '<details><summary>Igrač je zaboravio PIN</summary><p class="m">Pravi novi PIN, a stari prestaje da važi. Prvo provjeri da ti stvarno on piše.</p>' . $d('pin', $id, 'Napravi novi PIN') . '</details>') : '<p class="m">Nalog je izbrisan ili je promijenio nadimak.</p>') . '</section>'; }
   $srv = isset($i['s']); if ($i['c'] ?? []) $h .= '<div class="obav">' . ($srv ? 'Upisano. Igrač će vidjeti ' : count($i['c']) . ' izmjena čeka. Primijenit će se ') . ($onl($i) ? 'za najviše minutu.' : 'kad uđe u igru.') . ($srv ? '' : ' ' . $d('ponisti', $id, 'Poništi čekanje', 'b')) . '</div>';
   if (!$srv) $h .= '<div class="obav">Ovaj igrač još nije ušao u najnoviju verziju, pa su podaci s njegovog telefona.</div>';
   $h .= '<section><h2>Marke: ' . $km($q['k'] ?? 0) . '</h2>' . (($i['z_d'][0] ?? '') === date('Y-m-d') ? '<p class="m">Danas zaradio/la u igrama: ' . $km($i['z_d'][1]) . '</p>' : '') . '<div class="r">' . $d('d', $id, 'Dodaj', '', '<input name="x" inputmode="text" size="7" placeholder="npr. 50 ili -20" aria-label="Koliko dodati" required>') . $d('k', $id, 'Postavi na', 'b', '<input name="x" inputmode="decimal" size="7" placeholder="npr. 100" aria-label="Postavi na" required>') . '</div></section>';

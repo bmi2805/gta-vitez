@@ -75,7 +75,7 @@ Ne klikći **Delete branch** nakon spajanja, jer `razvoj` koristimo stalno.
 | Sedmični događaji (dan, vrijeme, naziv) | `dogadjaji.js` |
 | Kviz (pitanja su na vrhu) i bilijar | `kviz.js` |
 | Adrese, stan, zvono i namještaj | `stan.js` |
-| Nalozi s PIN-om, prijatelji i ekipe | `nalog.js`, na serveru `dodatno.php` |
+| Nalozi s PIN-om (nadimak, email, zaboravljen PIN), prijatelji i ekipe | `nalog.js`, na serveru `dodatno.php` |
 | Škola, dom zdravlja, prodavnica, kuglana, Maestral, Isoje (prostorije) | `sobe.js` |
 | Bazen, tobogani, slap i pecanje | `bazen.js` |
 | Prelazi, breze i pano | `ulice.js` |

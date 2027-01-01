@@ -3,6 +3,13 @@
 if (!defined('MAX_IGRACA')) { http_response_code(404); exit; }
 function citaj_f($f) { $p = FOLDER . '/' . $f; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen(ZAGLAVLJE)), true) : null; return is_array($d) ? $d : []; }
 function pisi_f($f, $d) { return upisi(FOLDER . '/' . $f, json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)); }
+// email se šalje tek kad se otključa folder, da slanje ne zaustavi igru ostalima
+function posta($em, $nas, $tx) {
+  $h = preg_replace('/[^a-z0-9.\-]/', '', explode(':', strtolower((string)($_SERVER['HTTP_HOST'] ?? '')))[0]); $h = preg_replace('/^www\./', '', $h) ?: 'localhost';
+  if (is_resource($GLOBALS['zak'] ?? null)) flock($GLOBALS['zak'], LOCK_UN);
+  return function_exists('mail') && @mail($em, '=?UTF-8?B?' . base64_encode($nas) . '?=', chunk_split(base64_encode($tx)), "From: Vitez 3D <noreply@$h>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64");
+}
+function n_email($e) { $e = trim($e); return $e !== '' && strlen($e) <= 120 && filter_var($e, FILTER_VALIDATE_EMAIL) && !preg_match('/[\r\n,;]/', $e) ? $e : null; }
 function dodatno($r, $adr, $sad, $so) {
   $sta = $r['a'] ?? ''; $tx = fn($k, $n) => is_string($r[$k] ?? null) ? trim(mb_substr($r[$k], 0, $n, 'UTF-8')) : '';
   // brojač po adresi: najviše $n puta u $sek sekundi
@@ -19,17 +26,44 @@ function dodatno($r, $adr, $sad, $so) {
       if (cisti($ime) !== $ime) kraj(400, ['g' => 'Izaberi drugi nadimak.']);
       if ($n) kraj(409, ['g' => 'Taj nadimak je zauzet.']);
       if (!$moze('novi' . $adr, 5, 86400)) kraj(429, ['g' => 'Previše novih naloga danas.']);
-      $n = ['ime' => $ime, 'p' => password_hash($pin, PASSWORD_DEFAULT), 't' => [], 'd' => $dat ?? new stdClass, 'v' => 1, 'k' => (int)$sad]; $t = $novi(); pisi_f($f, $n); kraj(200, ['t' => $t, 'ime' => $ime, 'v' => 1]);
+      $em = $tx('em', 121); if ($em !== '' && !($em = n_email($em))) kraj(422, ['g' => 'Provjeri email, nešto fali.']);
+      $n = ['ime' => $ime, 'p' => password_hash($pin, PASSWORD_DEFAULT), 't' => [], 'd' => $dat ?? new stdClass, 'v' => 1, 'k' => (int)$sad, 'od' => (int)$sad]; if ($em) $n['em'] = $em; $t = $novi(); pisi_f($f, $n); kraj(200, ['t' => $t, 'ime' => $ime, 'v' => 1]);
     }
     if ($sta === 'n_prijava') {
       if (!$moze('pa' . $adr, 20, 900) || !$moze('pn' . $f, 8, 900) || !$moze('pd' . $f, 30, 86400)) kraj(429, ['g' => 'Previše pokušaja. Probaj kasnije.']);
       if (!$n || !password_verify($pin, $n['p'])) kraj(401, ['g' => 'Nadimak ili PIN nije tačan.']);
       unset($lim['pn' . $f], $lim['pd' . $f]); pisi_f('limiti.php', $lim); $t = $novi(); pisi_f($f, $n); kraj(200, ['t' => $t, 'ime' => $n['ime'], 'd' => $n['d'], 'v' => $n['v']]);
     }
+    // zaboravljen PIN: kod stiže na email iz naloga. Odgovor je isti i kad nalog ili email ne postoje.
+    if ($sta === 'n_zab') {
+      if (!$moze('za' . $adr, 6, 86400) || !$moze('zn' . $f, 3, 86400)) kraj(429, ['g' => 'Previše pokušaja za danas. Probaj sutra ili se javi vlasniku igre.']);
+      if ($n && !empty($n['em'])) { $kod = (string)random_int(100000, 999999); $n['rk'] = [password_hash($kod, PASSWORD_DEFAULT), (int)$sad + 1200, 0]; pisi_f($f, $n);
+        if (!posta($n['em'], 'Kod za novi PIN', "Zdravo, " . $n['ime'] . "!\n\nTvoj kod za novi PIN u igri Vitez 3D je: $kod\n\nVrijedi 20 minuta. Ako ga nisi ti tražio/la, samo zanemari ovu poruku.")) kraj(502, ['g' => 'Email trenutno ne može da se pošalje. Javi se vlasniku igre za novi PIN.']); }
+      kraj(200, ['ok' => 1]);
+    }
+    if ($sta === 'n_reset') {
+      if (!$moze('ra' . $adr, 20, 900)) kraj(429, ['g' => 'Previše pokušaja. Probaj kasnije.']); if (!preg_match('/^\d{4,8}$/', $pin)) kraj(400, ['g' => 'PIN mora imati od 4 do 8 cifara.']);
+      $k = $n['rk'] ?? null; if (!$k || $k[1] < $sad || $k[2] >= 5) kraj(401, ['g' => 'Kod nije tačan ili više ne važi.']);
+      if (!password_verify($tx('kod', 6), $k[0])) { $n['rk'][2]++; pisi_f($f, $n); kraj(401, ['g' => 'Kod nije tačan ili više ne važi.']); }
+      unset($n['rk'], $lim['pn' . $f], $lim['pd' . $f]); pisi_f('limiti.php', $lim); $n['p'] = password_hash($pin, PASSWORD_DEFAULT); $n['t'] = []; $t = $novi(); pisi_f($f, $n); kraj(200, ['t' => $t, 'ime' => $n['ime'], 'd' => $n['d'], 'v' => $n['v']]);
+    }
     $ok = false; foreach ($n['t'] ?? [] as $x) if (hash_equals($x, $th)) $ok = true;
     if (!$ok) kraj(401, ['g' => 'odjavljen']);
     if ($sta === 'n_uzmi') kraj(200, (int)($r['v'] ?? 0) < $n['v'] ? ['v' => $n['v'], 'd' => $n['d']] : ['v' => $n['v']]);
     if ($sta === 'n_cuvaj') { if ($dat) { $n['d'] = $dat; $n['v']++; $n['k'] = (int)$sad; pisi_f($f, $n); } kraj(200, ['v' => $n['v']]); }
+    if ($sta === 'n_info') kraj(200, ['em' => $n['em'] ?? '', 'od' => $n['od'] ?? 0, 'tel' => count($n['t'])]);
+    if ($sta === 'n_ime') {
+      $no = $tx('novo', 16); if (!preg_match('/^[\p{L}\p{N} _.\-]{3,16}$/u', $no)) kraj(400, ['g' => 'Nadimak mora imati od 3 do 16 slova ili brojeva.']); if (cisti($no) !== $no || provjeri($no)[0]) kraj(400, ['g' => 'Izaberi drugi nadimak.']);
+      if ($no === $n['ime']) kraj(400, ['g' => 'To je već tvoj nadimak.']); $nf = 'n_' . substr(hash_hmac('sha256', mb_strtolower($no, 'UTF-8'), $so), 0, 32) . '.php'; if ($nf !== $f && citaj_f($nf)) kraj(409, ['g' => 'Taj nadimak je zauzet.']);
+      if (!$moze('im' . $th, 3, 86400) || !$moze('ia' . $adr, 10, 86400)) kraj(429, ['g' => 'Nadimak možeš promijeniti tri puta dnevno.']);
+      $n['ime'] = $no; if (!pisi_f($nf, $n)) kraj(500, ['g' => 'Nije sačuvano. Probaj ponovo.']); if ($nf !== $f) @unlink(FOLDER . '/' . $f); kraj(200, ['ime' => $no]);
+    }
+    if ($sta === 'n_email' || $sta === 'n_pin') { // za ovo treba i trenutni PIN
+      if (!$moze('pn' . $f, 8, 900)) kraj(429, ['g' => 'Previše pokušaja. Probaj kasnije.']); if (!password_verify($pin, $n['p'])) kraj(403, ['g' => 'Trenutni PIN nije tačan.']); unset($lim['pn' . $f]); pisi_f('limiti.php', $lim);
+      if ($sta === 'n_email') { $em = $tx('em', 121); if ($em === '') unset($n['em']); elseif ($em = n_email($em)) $n['em'] = $em; else kraj(422, ['g' => 'Provjeri email, nešto fali.']); unset($n['rk']); pisi_f($f, $n); kraj(200, ['em' => $n['em'] ?? '']); }
+      $np = $tx('npin', 9); if (!preg_match('/^\d{4,8}$/', $np)) kraj(400, ['g' => 'Novi PIN mora imati od 4 do 8 cifara.']); $n['p'] = password_hash($np, PASSWORD_DEFAULT); $n['t'] = [$th]; unset($n['rk']); pisi_f($f, $n); kraj(200, ['ok' => 1]);
+    }
+    if ($sta === 'n_ostali') { $n['t'] = [$th]; pisi_f($f, $n); kraj(200, ['ok' => 1]); }
     if ($sta === 'n_odjava') { $n['t'] = array_values(array_filter($n['t'], fn($x) => !hash_equals($x, $th))); pisi_f($f, $n); kraj(200, ['ok' => 1]); }
     if ($sta === 'n_brisi') { @unlink(FOLDER . '/' . $f); kraj(200, ['ok' => 1]); }
   }
