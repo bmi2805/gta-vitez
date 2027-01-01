@@ -67,11 +67,11 @@ if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 
 // najviše oko 6 poruka u sekundi po igraču
 $P['z'] = min(24, $P['z'] + ($sad - $P['o']) * 6); $P['o'] = $sad;
 $pol = $P['p']['p'] ?? null;
-$odb = 0;
+$odb = 0; $opo = null;
 foreach (array_slice(is_array($u['m'] ?? null) ? $u['m'] : [], 0, 12) as $m) {
   $t = $m['t'] ?? ''; $d = $m['d'] ?? null;
   if (!in_array($t, ['chat', 'glas'], true) || !is_array($d) || strlen(json_encode($d)) > 4096 || $P['z'] < 1) { $odb++; continue; }
-  if ($t === 'chat') { if (!is_string($d['t'] ?? null)) { $odb++; continue; } $pun = mb_substr(mb_scrub($d['t'], 'UTF-8'), 0, 140, 'UTF-8'); $d['t'] = cisti($pun); require_once __DIR__ . '/igraci.php'; ig_poruka($P, $ja, $pun, $d, $pol, $s['i'], $sad); }
+  if ($t === 'chat') { if (!is_string($d['t'] ?? null)) { $odb++; continue; } $pun = mb_substr(mb_scrub($d['t'], 'UTF-8'), 0, 140, 'UTF-8'); require_once __DIR__ . '/igraci.php'; if ($q = ig_cuti($P, $ja, $sad)) { $opo = $q; continue; } [$vr, $d['t']] = provjeri($pun); ig_poruka($P, $ja, $pun, $d, $pol, $s['i'], $sad, $vr); if ($vr) $opo = ig_opomeni($P, $ja, $vr, $sad); if ($vr === 2) { $P['z'] -= 1; continue; } }
   $P['z'] -= 1;
   $s['m'][] = ['n' => $s['n']++, 't' => $sad, 'o' => $ja, 'k' => $t, 'd' => $d, 'p' => $pol];
 }
@@ -112,5 +112,6 @@ if ($n >= 0) foreach ($s['m'] as $m) {
   $po[] = ['o' => $m['o'], 'k' => $m['k'], 'd' => $m['d']];
 }
 $od = ['ja' => $ja, 'vr' => (int)round(microtime(true) * 1000), 'v' => $s['v'], 'n' => $s['n'], 'svi' => array_map('strval', array_keys($s['i'])), 'lj' => (object)$lj, 'm' => $po, 'odb' => $odb];
+if ($opo) $od['opo'] = $opo;
 if ($rez !== null) { $od['lista'] = new stdClass; foreach ($rez as $k => $L) $od['lista']->$k = array_map(fn($x) => [$x['n'], $x['v']], array_slice(array_values($L), 0, 10)); }
 kraj(200, $od);

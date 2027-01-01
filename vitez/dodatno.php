@@ -37,7 +37,7 @@ function dodatno($r, $adr, $sad, $so) {
     $uid = $tx('u', 32); if (!preg_match('/^[a-f0-9]{32}$/', $uid)) kraj(400, ['g' => 'neispravno']); $ja = substr(hash_hmac('sha256', $uid, $so), 0, 16);
     $L = array_values(array_filter(citaj_f('oglasi.php'), fn($o) => $o['k'] > $sad - 3 * 86400)); $prom = false;
     if ($sta === 'o_novi') {
-      $t = cisti(preg_replace('/\s+/u', ' ', $tx('t', 140))); if (mb_strlen($t, 'UTF-8') < 3) kraj(400, ['g' => 'Napiši bar nekoliko slova.']);
+      [$vrs, $t] = provjeri(preg_replace('/\s+/u', ' ', $tx('t', 140))); if ($vrs === 2) kraj(400, ['g' => 'Nacionalizam ovdje ne ide. Napiši to drugačije.']); if (mb_strlen($t, 'UTF-8') < 3) kraj(400, ['g' => 'Napiši bar nekoliko slova.']);
       if (preg_match('~https?:|www\.|\.(com|net|org|ba|hr|rs)\b|\d[\d /.\-]{6,}\d~iu', $t)) kraj(400, ['g' => 'Linkovi i brojevi telefona ne idu na ploču.']);
       if (!$moze('og' . $adr, 6, 86400)) kraj(429, ['g' => 'Dosta oglasa za danas. Probaj sutra.']);
       array_unshift($L, ['i' => bin2hex(random_bytes(6)), 'n' => cisti($tx('n', 16)) ?: 'Gost', 't' => $t, 'k' => (int)$sad, 'o' => $ja, 'p' => []]); $L = array_slice($L, 0, 40); $prom = true;
