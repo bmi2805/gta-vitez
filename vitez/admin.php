@@ -40,6 +40,8 @@ if ($ok) {
   if ($a === 'prbris') $pisi('prijedlozi.php', array_values(array_filter($citaj('prijedlozi.php'), fn($x) => $x['i'] !== $id)));
   if ($a === 'porbris') ig_poruke_makni($id);
   if ($a === 'porok' && preg_match('/^[a-f0-9]{8}$/', $id)) { $q = array_filter($citaj('porok.php'), fn($t) => $t > $sad - 8 * 86400); $q[$id] = (int)($_POST['x'] ?? 0); $pisi('porok.php', $q); }
+  if ($a === 'obav' && ($t = trim(mb_substr(mb_scrub(str_replace("\r", '', (string)($_POST['x'] ?? '')), 'UTF-8'), 0, 400, 'UTF-8'))) !== '') { $s['ob'] = ['i' => max((int)$sad, ($s['ob']['i'] ?? 0) + 1), 't' => $t, 'od' => (int)$sad, 'do' => (int)$sad + ['h' => 3600, 'd' => 86400, 't' => 259200, 's' => 604800][in_array($_POST['d'] ?? '', ['h', 'd', 't', 's'], true) ? $_POST['d'] : 'd'], 'vid' => 0]; $cuvajS(); }
+  if ($a === 'obstop' && isset($s['ob'])) { $s['ob']['do'] = 0; $cuvajS(); }
   if ($a === 'oglas') $pisi('oglasi.php', array_values(array_filter($citaj('oglasi.php'), fn($o) => $o['i'] !== $id)));
   if ($a === 'duh') $pisi('duh.php', []);
   if ($a === 'rez') { $r = $citaj('rez.php'); unset($r[(string)($_POST['g'] ?? '')][$id]); $pisi('rez.php', $r); }
@@ -51,7 +53,8 @@ if ($ok) {
     if (($a === 'fo' || $a === 'fu') && ctype_digit($x) && isset(FELGE_IME[(int)$x], $d['auto'])) { $m = (int)$x; ig_naredba($i, $a, $m); $d['auto']['fi'] = array_values(array_diff($d['auto']['fi'], [$m])); if ($a === 'fo') $d['auto']['fi'][] = $m; }
     if ($a === 'sve') { foreach (STVARI as $q => $_) if (!in_array($q, $d['kup'], true)) { ig_naredba($i, 'o', $q); $d['kup'][] = $q; } foreach (AUTA_IME as $m => $_) if (!in_array($m, $d['auto']['ima'] ?? [], true)) { ig_naredba($i, 'ao', $m); $d['auto'] ??= ['m' => $m, 'ima' => [], 'fi' => [0], 'b' => '#c9ccd0', 't' => '']; $d['auto']['ima'][] = $m; } foreach (FELGE_IME as $m => $_) if (!in_array($m, $d['auto']['fi'], true)) { ig_naredba($i, 'fo', $m); $d['auto']['fi'][] = $m; } }
     if ($a === 'm' && trim($x) !== '') ig_naredba($i, 'm', mb_substr(trim($x), 0, 300, 'UTF-8'));
-    if ($a === 'pisi') unset($i['mut'], $i['ao']);
+    if ($a === 'pisi') unset($i['mut'], $i['ao'], $i['aou']);
+    if ($a === 'opbris') unset($i['mut'], $i['ao'], $i['aou'], $i['op']);
     if ($a === 'opomena') $i['op'] = ($i['op'] ?? 0) + 1;
     if ($a === 'opomena') ig_naredba($i, 'm', 'Vlasnik igre te opominje zbog ružnih poruka. Ako se ponovi, slijedi zabrana ulaska.');
     if ($a === 'ponisti') $i['c'] = [];
@@ -60,6 +63,7 @@ if ($ok) {
     if ($a === 'prebaci' && $srv && $x !== $id && ($o = $kart($x))) { $o['s'] = $i['s']; unset($o['d'], $o['pon']); $o['c'] = []; ig_naredba($o, 'm', 'Vlasnik igre ti je vratio stanje: ' . number_format($o['s']['k'], 2, ',', '.') . ' KM, auta i stvari.'); $pisi('i_' . $x . '.php', $o); $i['s'] = ig_novo(); unset($i['pon']); }
     unset($d); if ($srv) unset($i['d']); if ($a === 'brisi') { @unlink(FOLDER . '/' . $f); foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) { $dn = $citaj(basename($p)); if (isset($dn[$id])) { unset($dn[$id]); $pisi(basename($p), $dn); } } ig_poruke_makni('', $id); $naz = 'admin.php'; } else $pisi($f, $i);
   }
+  if ($st === 'opomene') $naz = 'admin.php?s=opomene';
   if ($st === 'poruke') { $q = (string)($_GET['i'] ?? ''); $w = (string)($_GET['dan'] ?? ''); $naz = 'admin.php?s=poruke' . (preg_match('/^[a-f0-9]{16}$/', $q) ? '&i=' . $q : '') . (preg_match('/^\d{4}-\d\d-\d\d$/', $w) ? '&dan=' . $w : ''); $w = (string)($_GET['g'] ?? ''); if (preg_match('/^[a-f0-9]{8}$/', $w) && $a !== 'porok') $naz .= '&g=' . $w . (preg_match('/^[a-f0-9]{8}$/', $id) ? '' : '#kraj'); }
   header('Location: ' . $naz); exit;
 }
@@ -70,7 +74,7 @@ $onl = fn($i) => isset($i['ja'], $s['i'][$i['ja']]) && $sad - $s['i'][$i['ja']][
 $kad = function ($t) use ($sad) { if (!$t) return '–'; $q = $sad - $t; if ($q < 120) return 'upravo'; if ($q < 3600) return 'prije ' . floor($q / 60) . ' min'; return (date('Y-m-d', $t) === date('Y-m-d') ? 'danas' : (date('Y-m-d', $t) === date('Y-m-d', time() - 86400) ? 'jučer' : date('j.n.Y.', $t))) . ' u ' . date('H:i', $t); };
 ig_poruke_brisi(); $por = ig_poruke(); $vid = (int)($citaj('porvid.php')['v'] ?? 0); $nru = count(array_filter($por, fn($x) => $x['r'] && $x['v'] > $vid)); if ($st === 'poruke') { $nru = 0; $pisi('porvid.php', ['v' => time()]); }
 $pri = $citaj('prijedlozi.php'); $nep = count(array_filter($pri, fn($x) => empty($x['p'])));
-$nav = '<nav>'; foreach (['igraci' => 'Igrači', 'poruke' => 'Poruke' . ($nru ? ' (' . $nru . ')' : ''), 'prijedlozi' => 'Prijedlozi' . ($nep ? ' (' . $nep . ')' : ''), 'posjete' => 'Posjete', 'grad' => 'U gradu', 'ploca' => 'Ploča', 'lista' => 'Rang-lista'] as $k => $t) $nav .= '<a href="admin.php?s=' . $k . '"' . ($st === $k || $st === 'igrac' && $k === 'igraci' ? ' class="on"' : '') . '>' . $t . '</a>'; $nav .= '</nav>';
+$nav = '<nav>'; foreach (['igraci' => 'Igrači', 'poruke' => 'Poruke' . ($nru ? ' (' . $nru . ')' : ''), 'opomene' => 'Opomene', 'obavijest' => 'Obavijest', 'prijedlozi' => 'Prijedlozi' . ($nep ? ' (' . $nep . ')' : ''), 'posjete' => 'Posjete', 'grad' => 'U gradu', 'ploca' => 'Ploča', 'lista' => 'Rang-lista'] as $k => $t) $nav .= '<a href="admin.php?s=' . $k . '"' . ($st === $k || $st === 'igrac' && $k === 'igraci' ? ' class="on"' : '') . '>' . $t . '</a>'; $nav .= '</nav>';
 $kraj = '<p>' . $d('izlaz', '', 'Odjavi se', 'b') . '</p>';
 // stare posjete (90 dana) i igrači kojih nema godinu dana brišu se sami
 foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) if (substr(basename($p), 4, 10) < date('Y-m-d', time() - 90 * 86400)) @unlink($p);
@@ -145,6 +149,19 @@ if ($st === 'poruke') {
   $dani = []; foreach ($S as $g) if (!$ceka($g)) $dani[date('Y-m-d', $g['zad'])][] = $g; krsort($dani); if (!isset($dani[$dan])) $dan = (string)(array_key_first($dani) ?? '');
   $h .= '<h2 style="margin:20px 0 6px">' . ($ru ? 'Ostali razgovori' : 'Razgovori') . '</h2>'; if ($dani) { $h .= '<nav>'; foreach ($dani as $q => $M) $h .= '<a class="' . ($q === $dan ? 'on' : '') . '" href="admin.php?s=poruke&amp;dan=' . $q . ($ko ? '&amp;i=' . $ko : '') . '">' . ($q === date('Y-m-d') ? 'Danas' : date('j.n.', strtotime($q))) . ' (' . count($M) . ')</a>'; $M = $dani[$dan]; usort($M, fn($a, $b) => $b['zad'] <=> $a['zad']); $h .= '</nav>' . implode('', array_map($kartica, array_slice($M, 0, 150))) . (count($M) > 150 ? '<p class="m">Prikazano zadnjih 150.</p>' : ''); } else $h .= '<section class="m">' . ($ru ? 'Nema drugih.' : 'Još niko nije pisao.') . '</section>';
   strana($stil . $h . $kraj, $nav);
+}
+if ($st === 'obavijest') {
+  $q = $s['ob'] ?? null; $ak = $q && $q['do'] > $sad;
+  $h = '<section><h2>Obavijest svim igračima</h2><p class="m">Ko je u igri vidi je za par sekundi. Ostali je vide čim uđu, dok važi. Svako je vidi jednom.</p><form method="post" style="display:block">' . $kljuc . '<input type="hidden" name="a" value="obav"><textarea name="x" maxlength="400" rows="5" required aria-label="Tekst obavijesti" placeholder="npr. Večeras u 20 h svi na trg, igramo pikado!" style="width:100%;font:inherit;padding:11px 13px;border-radius:8px;border:1px solid #b9c5d6;resize:vertical"></textarea><div class="r" style="border:0;justify-content:flex-start"><label>Važi <select name="d"><option value="h">1 sat</option><option value="d" selected>1 dan</option><option value="t">3 dana</option><option value="s">7 dana</option></select></label><button>Pošalji svima</button></div></form>' . ($ak ? '<p class="m">Nova obavijest zamjenjuje ovu ispod.</p>' : '') . '</section>';
+  if ($q) $h .= '<section><h2>' . ($ak ? '<i class="on1"></i>Trenutno se prikazuje' : 'Zadnja, više se ne prikazuje') . '</h2><p style="white-space:pre-line;overflow-wrap:anywhere;font-size:17px">' . $e($q['t']) . '</p><p class="m">Poslano ' . $kad($q['od']) . ($ak ? ', važi do ' . date('j.n. H:i', (int)$q['do']) : '') . '. Stiglo igračima: <b>' . (int)$q['vid'] . '</b></p>' . ($ak ? $d('obstop', 'x', 'Prestani prikazivati', 'c') : '') . '</section>';
+  strana($h . $kraj, $nav);
+}
+if ($st === 'opomene') {
+  $L = []; foreach ($svi as $k => $i) { $u = $i['aou'] ?? [0, 0]; if (!isset($i['aou'])) foreach ($i['ao'] ?? [] as $x) $u[$x[1] === 2 ? 1 : 0]++; $n = $u[0] + $u[1] + (int)($i['op'] ?? 0); if ($n) $L[] = [$n, count(array_filter($i['ao'] ?? [], fn($x) => $x[0] > $sad - 604800)), (string)$k, $u, $i]; }
+  usort($L, fn($a, $b) => [$b[0], $b[1]] <=> [$a[0], $a[1]]); $h = '<section><h2>Ko ima najviše opomena</h2>' . ($L ? '<p class="m">Broji automatske opomene i one koje si ti dao. Dodirni ime da vidiš šta je pisao.</p>' : '<p class="m">Još niko nema opomenu.</p>');
+  foreach (array_slice($L, 0, 100) as $r => [$n, $n7, $k, $u, $i]) { $zab = ($i['z'] ?? 0) > $sad; $mut = ($i['mut'] ?? 0) > $sad; $v = []; if ($u[0]) $v[] = 'psovke: ' . $u[0]; if ($u[1]) $v[] = '<b style="color:var(--c)">nacionalizam: ' . $u[1] . '</b>'; if ($i['op'] ?? 0) $v[] = 'od tebe: ' . (int)$i['op'];
+    $h .= '<div style="border-top:1px solid var(--l);padding:12px 0"><div style="display:flex;gap:12px;align-items:baseline"><b style="flex:none;min-width:26px">' . ($r + 1) . '.</b><span style="flex:1;overflow-wrap:anywhere">' . ($onl($i) ? '<i class="on1"></i>' : '') . '<a href="admin.php?s=poruke&amp;i=' . $k . '"><b>' . $e($i['n']) . '</b></a>' . ($zab ? ' <span style="color:var(--c);font-weight:600">ima zabranu</span>' : ($mut ? ' <span style="color:var(--c);font-weight:600">ne može pisati do ' . date('H:i', (int)$i['mut']) . '</span>' : '')) . '</span><b style="flex:none;font-size:24px;line-height:1">' . $n . '</b></div><p class="m" style="margin:3px 0 0 38px">' . implode(', ', $v) . '. U zadnjih 7 dana: ' . $n7 . '. Zadnji put u igri: ' . $kad($i['zad']) . '</p><div class="r" style="border:0;padding:8px 0 0 38px;justify-content:flex-start">' . ($zab ? $d('dozvoli', $k, 'Skini zabranu', 'b') : $d('zabrani', $k, 'Zabrani', 'c', '<select name="x" aria-label="Koliko dugo"><option value="h">1 sat</option><option value="d" selected>1 dan</option><option value="s">7 dana</option><option value="z">Zauvijek</option></select>')) . $d('opbris', $k, 'Poništi opomene', 'b') . '</div></div>'; }
+  strana($h . '</section>' . $kraj, $nav);
 }
 if ($st === 'prijedlozi') {
   usort($pri, fn($a, $b) => [$a['p'], -$a['v']] <=> [$b['p'], -$b['v']]); $h = '';
