@@ -109,8 +109,9 @@ foreach ($s['i'] as $k => $p) if ($p['v'] > $v && $k !== $ja) $lj[$k] = $p['p'];
 $po = [];
 if ($n >= 0) foreach ($s['m'] as $m) {
   if ($m['n'] < $n || $m['o'] === $ja) continue;
-  if (($m['d']['all'] ?? false) !== true) {
-    $a = $m['p']; if (!is_array($a) || !is_array($pol) || ($a[5] ?? 0) !== ($pol[5] ?? 0) || hypot((float)($a[0] ?? 0) - (float)($pol[0] ?? 0), (float)($a[1] ?? 0) - (float)($pol[1] ?? 0)) > 62) continue;
+  $gl = $m['k'] === 'glas'; // glas se čuje do 30 m, a „cijeli grad“ važi samo za pisane poruke
+  if ($gl || ($m['d']['all'] ?? false) !== true) {
+    $a = $m['p']; if (!is_array($a) || !is_array($pol) || ($a[5] ?? 0) !== ($pol[5] ?? 0) || hypot((float)($a[0] ?? 0) - (float)($pol[0] ?? 0), (float)($a[1] ?? 0) - (float)($pol[1] ?? 0)) > ($gl ? 32 : 62)) continue;
   }
   $po[] = ['o' => $m['o'], 'k' => $m['k'], 'd' => $m['d']];
 }
