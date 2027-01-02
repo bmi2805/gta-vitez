@@ -1,6 +1,14 @@
 <?php
 // Panel za vlasnika: igrači (marke, auta, stvari), posjete, izbacivanje, oglasna ploča i rang-lista. Lozinka je 'admin_lozinka' u podesavanja.php na serveru.
 $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.php' : [];
+function adresa_igre() { $h = preg_replace('/^www\./', '', strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0])); return preg_match('/^([a-z0-9-]+\.)+[a-z]{2,}$/', $h) ? ['vitez3d@' . $h, 'https://' . $h . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/'] : null; }
+// vraća prazno kad je poslano, inače razlog
+function odgovor($P, $t) {
+  $a = adresa_igre(); if (!$a) return 'Odgovor se može poslati samo s prave adrese sajta.'; if (!function_exists('mail')) return 'Hosting ne dozvoljava slanje emaila iz igre.';
+  $tx = $t . "\n\nVitez 3D\n" . $a[1] . "\n\n--- Tvoj prijedlog ---\n" . $P['t'] . "\n"; $b64 = fn($q) => '=?UTF-8?B?' . base64_encode($q) . '?=';
+  $h = "From: Vitez 3D <$a[0]>\r\nReply-To: $a[0]\r\nBcc: $a[0]\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64"; $ar = [$P['e'], $b64('Odgovor na tvoj prijedlog, Vitez 3D'), chunk_split(base64_encode($tx)), $h];
+  return @mail(...[...$ar, '-f' . $a[0]]) || @mail(...$ar) ? '' : 'Hosting nije prihvatio email. Tekst je sačuvan, probaj ponovo.';
+}
 $loz = is_array($pod) ? (string)($pod['admin_lozinka'] ?? '') : '';
 const FOLDER = __DIR__ . '/podaci';
 const ZAGLAVLJE = "<?php exit; ?>\n";
@@ -47,6 +55,20 @@ if ($ok) {
   if ($a === 'kopija') { $_SESSION['kop'] = kop_napravi(date('Y-m-d')) ? 'Kopija je napravljena.' : 'Kopija nije napravljena. Provjeri ima li mjesta na hostingu.'; }
   if ($a === 'vrati') { $_SESSION['kop'] = mb_strtoupper(trim((string)($_POST['x'] ?? '')), 'UTF-8') !== 'VRATI' ? 'Ništa nije vraćeno. Za potvrdu upiši riječ VRATI.' : (($q = kop_vrati($id)) ? 'Vraćeno fajlova: ' . $q . '. Sadašnje stanje je sačuvano kao „prije-vracanja“.' : 'Ta kopija ne može da se pročita, ništa nije promijenjeno.'); }
   if ($a === 'prproc' || $a === 'prnovo') $pisi('prijedlozi.php', array_map(function ($x) use ($a, $id) { if ($x['i'] === $id) $x['p'] = $a === 'prproc' ? 1 : 0; return $x; }, $citaj('prijedlozi.php')));
+  // odgovor igraču ide emailom s adrese igre (vitez3d@ na ovoj domeni), a kopija stiže i na nju
+  if ($a === 'prodg') {
+    $t = trim(mb_substr(mb_scrub(str_replace("\r", '', (string)($_POST['x'] ?? '')), 'UTF-8'), 0, 3000, 'UTF-8')); $P = null; foreach ($citaj('prijedlozi.php') as $x) if ($x['i'] === $id) $P = $x; $zo = !empty($P['o']) ? $P['o'][count($P['o']) - 1] : null;
+    $por = function ($t) use (&$id) { $_SESSION['odg'] = [$id, $t]; };
+    if (!$P) $por('Taj prijedlog je izbrisan.');
+    elseif (mb_strlen($t, 'UTF-8') < 2) $por('Napiši odgovor.');
+    elseif (!filter_var($P['e'], FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n,;]/', $P['e'])) $por('Email ovog igrača nije ispravan.');
+    elseif ($zo && $zo[1] === $t && $sad - $zo[0] < 120) $por('Taj odgovor je već poslan.');
+    else {
+      flock($z, LOCK_UN); $g = odgovor($P, $t); flock($z, LOCK_EX); // dok se šalje, igra radi dalje
+      if ($g !== '') { $por($g); $_SESSION['odgt'] = [$id, $t]; }
+      else { $pisi('prijedlozi.php', array_map(function ($x) use ($id, $t, $sad) { if ($x['i'] === $id) { $x['p'] = 1; $x['o'] = array_slice(array_merge($x['o'] ?? [], [[(int)$sad, $t]]), -5); } return $x; }, $citaj('prijedlozi.php'))); $por('Poslano na ' . $P['e'] . '. Kopija stiže i na email igre.'); }
+    }
+  }
   if ($a === 'prbris') $pisi('prijedlozi.php', array_values(array_filter($citaj('prijedlozi.php'), fn($x) => $x['i'] !== $id)));
   if ($a === 'porbris') ig_poruke_makni($id);
   if ($a === 'porok' && preg_match('/^[a-f0-9]{8}$/', $id)) { $q = array_filter($citaj('porok.php'), fn($t) => $t > $sad - 8 * 86400); $q[$id] = (int)($_POST['x'] ?? 0); $pisi('porok.php', $q); }
@@ -75,6 +97,7 @@ if ($ok) {
     if ($a === 'prebaci' && $srv && $x !== $id && ($o = $kart($x))) { $o['s'] = $i['s']; unset($o['d'], $o['pon']); $o['c'] = []; ig_naredba($o, 'm', 'Vlasnik igre ti je vratio stanje: ' . number_format($o['s']['k'], 2, ',', '.') . ' KM, auta i stvari.'); $pisi('i_' . $x . '.php', $o); $i['s'] = ig_novo(); unset($i['pon']); }
     unset($d); if ($srv) unset($i['d']); if ($a === 'brisi') { @unlink(FOLDER . '/' . $f); foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) { $dn = $citaj(basename($p)); if (isset($dn[$id])) { unset($dn[$id]); $pisi(basename($p), $dn); } } ig_poruke_makni('', $id); $naz = 'admin.php'; } else $pisi($f, $i);
   }
+  if ($a === 'prodg') $naz = 'admin.php?s=prijedlozi#p' . (preg_match('/^[a-f0-9]{12}$/', $id) ? $id : '');
   if ($st === 'opomene') $naz = 'admin.php?s=opomene';
   if ($st === 'poruke') { $q = (string)($_GET['i'] ?? ''); $w = (string)($_GET['dan'] ?? ''); $naz = 'admin.php?s=poruke' . (preg_match('/^[a-f0-9]{16}$/', $q) ? '&i=' . $q : '') . (preg_match('/^\d{4}-\d\d-\d\d$/', $w) ? '&dan=' . $w : ''); $w = (string)($_GET['g'] ?? ''); if (preg_match('/^[a-f0-9]{8}$/', $w) && $a !== 'porok') $naz .= '&g=' . $w . (preg_match('/^[a-f0-9]{8}$/', $id) ? '' : '#kraj'); }
   header('Location: ' . $naz); exit;
@@ -190,8 +213,14 @@ if ($st === 'opomene') {
 }
 if ($st === 'prijedlozi') {
   usort($pri, fn($a, $b) => [$a['p'], -$a['v']] <=> [$b['p'], -$b['v']]); $h = '';
-  foreach ($pri as $x) $h .= '<section' . ($x['p'] ? ' style="opacity:.72"' : '') . '><div class="r" style="border:0"><span>' . ($x['p'] ? '' : '<i class="on1"></i>') . (isset($svi[$x['k']]) ? '<a href="admin.php?s=igrac&amp;id=' . $e($x['k']) . '"><b>' . $e($x['n']) . '</b></a>' : '<b>' . $e($x['n']) . '</b>') . '</span><span class="m" style="flex:none">' . $kad($x['v']) . '</span></div><p style="margin:4px 0 8px;overflow-wrap:anywhere">' . nl2br($e($x['t'])) . '</p><p style="margin:0 0 10px;overflow-wrap:anywhere"><a href="mailto:' . $e(str_replace('%40', '@', rawurlencode($x['e']))) . '?subject=' . rawurlencode('Vitez 3D, tvoj prijedlog') . '">' . $e($x['e']) . '</a></p><div class="r" style="border:0;justify-content:flex-start">' . ($x['p'] ? $d('prnovo', $x['i'], 'Označi kao novo', 'b') : $d('prproc', $x['i'], 'Pročitano')) . $d('prbris', $x['i'], 'Izbriši', 'c') . '</div></section>';
-  strana('<section><h2>Prijedlozi igrača</h2><p class="m">' . ($pri ? 'Novih: ' . $nep . ', ukupno: ' . count($pri) . '. Dodirni email da odgovoriš.' : 'Još nema prijedloga. Igrači ih šalju iz menija u igri.') . '</p></section>' . $h . $kraj, $nav);
+  $os = $_SESSION['odg'] ?? ['', '']; $ot = $_SESSION['odgt'] ?? ['', '']; unset($_SESSION['odg'], $_SESSION['odgt']); $ai = adresa_igre();
+  $odg = function ($x) use ($e, $kad, $kljuc, $os, $ot, $ai) {
+    $q = ''; foreach ($x['o'] ?? [] as $o) $q .= '<div style="border-left:4px solid #14498f;padding:2px 0 2px 12px;margin:0 0 10px"><span class="m">Odgovoreno ' . $kad($o[0]) . '</span><br>' . nl2br($e($o[1])) . '</div>';
+    if ($os[0] === $x['i']) $q .= '<div class="obav">' . $e($os[1]) . '</div>';
+    $ime = $x['n'] === 'Gost' ? '' : ' ' . $x['n']; return $q . '<details' . ($ot[0] === $x['i'] ? ' open' : '') . ' style="margin:0 0 12px"><summary>' . (empty($x['o']) ? 'Odgovori' : 'Odgovori još jednom') . '</summary><form method="post" style="display:block;margin-top:8px">' . $kljuc . '<input type="hidden" name="a" value="prodg"><input type="hidden" name="id" value="' . $e($x['i']) . '"><textarea name="x" maxlength="3000" rows="6" required aria-label="Odgovor" style="width:100%;font:inherit;padding:10px 12px;border:1px solid #b9c5d6;border-radius:8px">' . $e($ot[0] === $x['i'] ? $ot[1] : "Pozdrav$ime,\n\n\n\nLijep pozdrav,\nIvan") . '</textarea><p class="m" style="margin:4px 0 8px">Šalje se s ' . $e($ai[0] ?? 'adrese igre') . '. Na kraj se sami dodaju link na igru i njegov prijedlog.</p><button>Pošalji odgovor</button></form></details>';
+  };
+  foreach ($pri as $x) $h .= '<section id="p' . $e($x['i']) . '"' . ($x['p'] && $os[0] !== $x['i'] ? ' style="opacity:.8"' : '') . '><div class="r" style="border:0"><span>' . ($x['p'] ? '' : '<i class="on1"></i>') . (isset($svi[$x['k']]) ? '<a href="admin.php?s=igrac&amp;id=' . $e($x['k']) . '"><b>' . $e($x['n']) . '</b></a>' : '<b>' . $e($x['n']) . '</b>') . '</span><span class="m" style="flex:none">' . $kad($x['v']) . '</span></div><p style="margin:4px 0 8px;overflow-wrap:anywhere">' . nl2br($e($x['t'])) . '</p><p class="m" style="margin:0 0 10px;overflow-wrap:anywhere">' . $e($x['e']) . '</p>' . $odg($x) . '<div class="r" style="border:0;justify-content:flex-start">' . ($x['p'] ? $d('prnovo', $x['i'], 'Označi kao novo', 'b') : $d('prproc', $x['i'], 'Pročitano')) . $d('prbris', $x['i'], 'Izbriši', 'c') . '</div></section>';
+  strana('<section><h2>Prijedlozi igrača</h2><p class="m">' . ($pri ? 'Novih: ' . $nep . ', ukupno: ' . count($pri) . '. Odgovor ide s emaila igre, ne s tvog privatnog.' : 'Još nema prijedloga. Igrači ih šalju iz menija u igri.') . '</p></section>' . $h . $kraj, $nav);
 }
 if ($st === 'ploca') {
   $o = ''; foreach ($citaj('oglasi.php') as $x) $o .= '<div class="r"><span><b>' . $e($x['n']) . '</b>: ' . $e($x['t']) . (count($x['p']) ? ' (prijava: ' . count($x['p']) . ')' : '') . '</span>' . $d('oglas', $x['i'], 'Izbriši', 'c') . '</div>'; strana('<section><h2>Oglasna ploča</h2>' . ($o ?: 'Prazna.') . '</section>' . $kraj, $nav);
