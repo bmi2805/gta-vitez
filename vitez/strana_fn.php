@@ -9,7 +9,7 @@ function st_adresa() {
 function st_kontakt() { $p = __DIR__ . '/podaci/kontakt.php'; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen("<?php exit; ?>\n")), true) : null; $em = (string)($d['em'] ?? '');
   // dok u panelu nije upisan drugi email, važi vitez3d@ na adresi na kojoj igra stoji
   if ($em === '') { $h = preg_replace('/^www\./', '', strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0])); if (preg_match('/^([a-z0-9-]+\.)+[a-z]{2,}$/', $h)) $em = 'vitez3d@' . $h; }
-  return ['ime' => (string)($d['ime'] ?? ''), 'em' => $em]; }
+  return ['ime' => (string)($d['ime'] ?? '') ?: 'Ivan', 'em' => $em]; }
 function st_e($t) { return htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8'); }
 function st_email() { $k = st_kontakt(); return $k['em'] !== '' ? '<a href="mailto:' . st_e($k['em']) . '">' . st_e($k['em']) . '</a>' : 'poruka kroz igru: Meni, pa „Pošalji prijedlog“'; }
 function st_glava($nas, $opis, $put) {
