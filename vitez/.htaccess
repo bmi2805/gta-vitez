@@ -1,15 +1,10 @@
-DirectoryIndex index.php index.html
+# PRIVREMENO ZAKLJUČANO: niko ne može otvoriti igru, panel ni podatke. Radi i kad PHP na hostingu ne radi.
 Options -Indexes
-<IfModule mod_deflate.c>
-AddOutputFilterByType DEFLATE text/html application/javascript text/javascript application/json
+ErrorDocument 403 "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Vitez 3D</title><body style='font:20px/1.5 system-ui;text-align:center;padding:20vh 20px'><h1>Vitez 3D</h1><p>Igra je kratko zatvorena. Vrati se malo kasnije.</p>"
+<IfModule mod_authz_core.c>
+Require all denied
 </IfModule>
-<IfModule mod_headers.c>
-<FilesMatch "\.(js|json|html)$">
-Header set Cache-Control "no-cache"
-</FilesMatch>
-</IfModule>
-<IfModule mod_alias.c>
-# skriveni i pomoćni fajlovi se ne prikazuju posjetiocima
-RedirectMatch 404 /\.(?!well-known)
-RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php|psovke_fn\.php|nacionalno\.php|igraci\.php|dodatno\.php)$
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
 </IfModule>
