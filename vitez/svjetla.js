@@ -11,7 +11,7 @@ const gs=ravan(9,25);gs.rotateY(Math.PI);gs.translate(0,0,12.5);const sn=new THR
 const pg=new THREE.BufferGeometry,pp=new Float32Array(NG*3),pc=new Float32Array(NG*3);pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));const tac=new THREE.Points(pg,new THREE.PointsMaterial({map:krug,vertexColors:true,size:1.25,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));tac.frustumCulled=false;tac.renderOrder=4;V.scene.add(tac);
 // svjetlo pred kafićima
 const KF=V.sobe.filter(s=>!s.vani&&!s.stan&&s.vx<3000),kf=new THREE.InstancedMesh(ravan(9,7),mat(krug),KF.length),o3=new THREE.Object3D,cB=new THREE.Color;KF.forEach((s,i)=>{const x=s.vx+Math.sin(s.vr)*.6,z=s.vz+Math.cos(s.vr)*.6;o3.position.set(x,V.h(x,z)+.07,z);o3.rotation.set(V.nagib(x,z,s.vr),s.vr,0,'YXZ');o3.updateMatrix();kf.setMatrixAt(i,o3.matrix);kf.setColorAt(i,cB.set('#ffb765').lerp(new THREE.Color(s.boja||'#ffb765'),.25))});kf.frustumCulled=false;kf.renderOrder=2;V.scene.add(kf);
-// na računaru ide i pravi snop ispred tvog auta
+// na računalu ide i pravi snop ispred tvog auta
 let sp=null;if(!MOB){sp=new THREE.SpotLight('#ffe6bd',0,46,.5,.7,1.1);V.scene.add(sp,sp.target)}
 const st=new WeakMap,W=new THREE.Color('#fff1d4'),RD=new THREE.Color('#ff2a18');let mok=0;
 IG.tik.push(dt=>{const van=IG.soba()<0||IG.SB().vani,cp=IG.cam().position,no=U.night.value,p=IG.P();mok+=((window.KISA?1:0)-mok)*Math.min(1,dt*.35);U.mokro.value=mok;U.nebo.value.copy(V.sky.b.value);

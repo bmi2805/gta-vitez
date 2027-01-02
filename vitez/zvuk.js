@@ -32,6 +32,6 @@ for(const m of Z.mot)if(!m.k&&m.z){m.z=0;na(m.g,0,.2);slo(m.t,0,.2)}});
 document.addEventListener('visibilitychange',()=>{if(Z&&document.hidden)Z.gl.gain.setTargetAtTime(0,sad(),.05)});
 // vrata auta, sirena drugih
 window.ZVUK={vrata(){if(Z&&jac){pucketak(180,.8,.5*jac,.14,0,'lowpass');pucketak(900,1,.07*jac,.05,0)}},auto(x,z){if(!Z||!jac)return;const u=uho(x,z);if(u.d>60)return;const k=Z.pan(u.p),t=sad();for(const f of[392,494]){const o=A.createOscillator(),g=A.createGain();o.type='square';o.frequency.value=f;const v=.035/(1+u.d*.12);g.gain.setValueAtTime(v,t);g.gain.setTargetAtTime(0,t+.28,.03);o.connect(g);g.connect(k.n);o.start(t);o.stop(t+.5)}},stanje:()=>Z&&{mot:Z.mot.filter(m=>m.k).length,rijeka:Z.rijeka.v}};
-const{prozor,dug,tekst,el}=window.PROZOR;function meni(){const b=(t,v)=>{const d=dug(t,()=>{jac=v;try{localStorage.vitezZvuk=v}catch{}if(!Z&&v)napravi();meni()});d.setAttribute('aria-pressed',jac===v);return d};prozor('Zvuk grada',tekst('Motori, koraci, ptice i Lašva. Muzika se podešava posebno, na radiju.'),el('div',{className:'sw tx'},b('Isključen',0),b('Tiho',.45),b('Normalno',1)))}
+const{prozor,dug,tekst,el}=window.PROZOR;function meni(){const b=(t,v)=>{const d=dug(t,()=>{jac=v;try{localStorage.vitezZvuk=v}catch{}if(!Z&&v)napravi();meni()});d.setAttribute('aria-pressed',jac===v);return d};prozor('Zvuk grada',tekst('Motori, koraci, ptice i Lašva. Glazba se podešava posebno, na radiju.'),el('div',{className:'sw tx'},b('Isključen',0),b('Tiho',.45),b('Normalno',1)))}
 MENI.push(['Zvuk grada',meni]);
 }
