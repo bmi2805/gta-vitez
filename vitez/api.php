@@ -5,7 +5,7 @@ $ru_ = function_exists('getrusage') ? getrusage() : []; // koliko je procesora o
 // Podešavanja su u podesavanja.php (nije u Gitu, pravi se samo na serveru). Ovo su vrijednosti ako tog fajla nema.
 $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.php' : [];
 if (!is_array($pod)) $pod = [];
-const MAX_IGRACA = 60; // ukupno u gradu, ko prije uđe. Po internet adresi se ništa ne ograničava, jer ih hosting prikazuje kao jednu.
+const MAX_IGRACA = 40; // ukupno u gradu, ko prije uđe. Po internet adresi se ništa ne ograničava, jer ih hosting prikazuje kao jednu.
 define('LOZINKA', (string)($pod['lozinka'] ?? ''));
 const FOLDER = __DIR__ . '/podaci';
 
