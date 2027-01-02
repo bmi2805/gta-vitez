@@ -8,7 +8,29 @@ AddOutputFilterByType DEFLATE text/html application/javascript text/javascript a
 Header set Cache-Control "no-cache"
 </FilesMatch>
 </IfModule>
+# Preko weba se smiju otvoriti samo api.php, admin.php i index.php. Sve ostalo (lozinka, podaci igrača, pomoćni fajlovi)
+# je zatvoreno, i u folderu podaci, pa se ne vidi ni kad hosting prestane izvršavati PHP.
+<FilesMatch "(?i)\.(php|novo|txt|bak|old|save|swp|ini|log)[^/]*$">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
+</FilesMatch>
+<FilesMatch "^(api|admin|index)\.php$">
+<IfModule mod_authz_core.c>
+Require all granted
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Allow from all
+</IfModule>
+</FilesMatch>
 <IfModule mod_alias.c>
+RedirectMatch 404 (?i)/podaci(/|$)
+RedirectMatch 404 (?i)/podesavanja[^/]*$
 # skriveni i pomoćni fajlovi se ne prikazuju posjetiocima
 RedirectMatch 404 /\.(?!well-known)
 RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php|psovke_fn\.php|nacionalno\.php|igraci\.php|dodatno\.php)$
