@@ -4,7 +4,7 @@
 // Podešavanja su u podesavanja.php (nije u Gitu, pravi se samo na serveru). Ovo su vrijednosti ako tog fajla nema.
 $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.php' : [];
 if (!is_array($pod)) $pod = [];
-const MAX_IGRACA = 40; // ukupno u gradu, ko prije uđe. Po internet adresi se ništa ne ograničava, jer ih hosting prikazuje kao jednu.
+const MAX_IGRACA = 60; // ukupno u gradu, ko prije uđe. Po internet adresi se ništa ne ograničava, jer ih hosting prikazuje kao jednu.
 define('LOZINKA', (string)($pod['lozinka'] ?? ''));
 const FOLDER = __DIR__ . '/podaci';
 
@@ -137,7 +137,7 @@ if ($n >= 0) foreach ($s['m'] as $m) {
   $po[] = ['o' => $m['o'], 'k' => $m['k'], 'd' => $m['d']];
 }
 $od = ['ja' => $ja, 'vr' => (int)round(microtime(true) * 1000), 'v' => $s['v'], 'n' => $s['n'], 'svi' => array_map('strval', array_keys($s['i'])), 'lj' => (object)$lj, 'm' => $po, 'odb' => $odb];
-$bi = count($s['i']); if ($bi > 15) $od['ce'] = $bi > 28 ? 650 : 480; // što je više ljudi, to se telefoni rjeđe javljaju
+$bi = count($s['i']); if ($bi > 15) $od['ce'] = $bi > 42 ? 850 : ($bi > 28 ? 650 : 480); // što je više ljudi, to se telefoni rjeđe javljaju
 if ($opo) $od['opo'] = $opo; if ($obv) $od['ob'] = $obv;
 if ($rez !== null) { $od['lista'] = new stdClass; foreach ($rez as $k => $L) $od['lista']->$k = array_map(fn($x) => [$x['n'], $x['v']], array_slice(array_values($L), 0, 10)); }
 kraj(200, $od);
