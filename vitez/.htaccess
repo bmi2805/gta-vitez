@@ -1,10 +1,37 @@
-# PRIVREMENO ZAKLJUČANO: niko ne može otvoriti igru, panel ni podatke. Radi i kad PHP na hostingu ne radi.
+DirectoryIndex index.php index.html
 Options -Indexes
-ErrorDocument 403 "<!DOCTYPE html><html lang=bs><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><meta name=robots content=noindex><title>Vitez 3D je privremeno zatvoren</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(#14498f,#0b2247);color:#fff;font:19px/1.55 system-ui,sans-serif;text-align:center}main{max-width:430px;padding:24px}h1{font-size:46px;line-height:1.1;margin:0 0 18px}h2{font-size:25px;line-height:1.3;margin:0 0 14px;color:#ffd23e}p{margin:0 0 14px}</style><main><h1>Vitez 3D</h1><h2>Igra je privremeno zatvorena</h2><p>Zbog sumnje na napad zatvorili smo igru dok sve ne provjerimo.</p><p>Do&#273;ite kasnije. Marke, auta i nalozi su sa&#269;uvani.</p></main>"
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html application/javascript text/javascript application/json
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.(js|json|html)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+# Preko weba se smiju otvoriti samo api.php, admin.php i index.php. Sve ostalo (lozinka, podaci igrača, pomoćni fajlovi)
+# je zatvoreno, i u folderu podaci, pa se ne vidi ni kad hosting prestane izvršavati PHP.
+<FilesMatch "(?i)\.(php|novo|txt|bak|old|save|swp|ini|log)[^/]*$">
 <IfModule mod_authz_core.c>
 Require all denied
 </IfModule>
 <IfModule !mod_authz_core.c>
 Order allow,deny
 Deny from all
+</IfModule>
+</FilesMatch>
+<FilesMatch "^(api|admin|index)\.php$">
+<IfModule mod_authz_core.c>
+Require all granted
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Allow from all
+</IfModule>
+</FilesMatch>
+<IfModule mod_alias.c>
+RedirectMatch 404 (?i)/podaci(/|$)
+RedirectMatch 404 (?i)/podesavanja[^/]*$
+# skriveni i pomoćni fajlovi se ne prikazuju posjetiocima
+RedirectMatch 404 /\.(?!well-known)
+RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php|psovke_fn\.php|nacionalno\.php|igraci\.php|dodatno\.php)$
 </IfModule>
