@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/psovke_fn.php';
 // Kartoni igrača za vlasnikov panel: nadimak, marke, auta i kad je ko igrao. Internet adresa se ne upisuje.
 // Svaki igrač ima svoj fajl i_*.php, a posjete su po danima u dan_*.php. Koriste ga api.php i admin.php, koji drže zaključan folder.
 if (!defined('ZAGLAVLJE')) { http_response_code(404); exit; }
