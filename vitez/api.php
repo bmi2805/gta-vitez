@@ -4,8 +4,7 @@
 // Podešavanja su u podesavanja.php (nije u Gitu, pravi se samo na serveru). Ovo su vrijednosti ako tog fajla nema.
 $pod = is_file(__DIR__ . '/podesavanja.php') ? require __DIR__ . '/podesavanja.php' : [];
 if (!is_array($pod)) $pod = [];
-define('MAX_IGRACA', (int)($pod['max_igraca'] ?? 40));
-define('MAX_PO_ADRESI', (int)($pod['max_po_adresi'] ?? 12));
+const MAX_IGRACA = 40; // ukupno u gradu, ko prije uđe. Po internet adresi se ništa ne ograničava, jer ih hosting prikazuje kao jednu.
 define('LOZINKA', (string)($pod['lozinka'] ?? ''));
 const FOLDER = __DIR__ . '/podaci';
 
@@ -14,6 +13,8 @@ header('Cache-Control: no-store');
 require __DIR__ . '/psovke_fn.php';
 function kraj($c, $o) { http_response_code($c); echo json_encode($o, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') kraj(405, ['g' => 'samo POST']);
+// vlasnik je u panelu zatvorio igru: odgovor odmah, bez čitanja podataka
+if (is_file(FOLDER . '/zatvoreno.php')) kraj(503, ['g' => 'zatvoreno']);
 $or = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($or !== '' && strcasecmp((string)parse_url($or, PHP_URL_HOST), explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]) !== 0) kraj(403, ['g' => 'druga stranica']);
 $raw = file_get_contents('php://input', false, null, 0, 60001);
@@ -25,7 +26,9 @@ if (LOZINKA !== '' && !hash_equals(LOZINKA, is_string($u['lozinka'] ?? null) ? $
 
 if (!is_dir(FOLDER) && !@mkdir(FOLDER, 0755, true) && !is_dir(FOLDER)) kraj(500, ['g' => 'folder podaci nije upisiv']);
 $zak = @fopen(FOLDER . '/zakljucaj.php', 'c');
-if (!$zak || !flock($zak, LOCK_EX)) kraj(500, ['g' => 'folder podaci nije upisiv']);
+if (!$zak) kraj(500, ['g' => 'folder podaci nije upisiv']);
+// čeka red najviše 1,2 s, da gomila zahtjeva ne zauzme cijeli hosting
+for ($i = 0; !flock($zak, LOCK_EX | LOCK_NB); $i++) { if ($i > 80) { header('Retry-After: 2'); kraj(503, ['g' => 'zauzeto']); } usleep(random_int(8000, 22000)); }
 const ZAGLAVLJE = "<?php exit; ?>\n";
 $put = FOLDER . '/stanje.php';
 $s = is_file($put) ? json_decode(substr((string)file_get_contents($put), strlen(ZAGLAVLJE)), true) : null;
@@ -35,34 +38,49 @@ $kf = FOLDER . '/kljuc.php'; $kk = is_file($kf) ? trim(substr((string)file_get_c
 if (preg_match('/^[a-f0-9]{32}$/', $kk)) $s['so'] = $kk; elseif (!upisi($kf, $s['so'])) kraj(500, ['g' => 'folder podaci nije upisiv']);
 $sad = microtime(true);
 $ja = substr(hash_hmac('sha256', $id, $s['so']), 0, 12);
-$adr = substr(hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', $s['so']), 0, 12);
 foreach ($s['i'] as $k => $p) if ($sad - $p['t'] > 12) unset($s['i'][$k]);
-$s['b'] = array_filter($s['b'] ?? [], fn($d) => $d > $sad);
-if (isset($s['b'][$adr])) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($s['b'][$adr] - $sad) / 60)]);
+unset($s['b']);
 $s['bi'] = array_filter($s['bi'] ?? [], fn($d) => $d > $sad);
 if (isset($s['bi'][$ja])) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($s['bi'][$ja] - $sad) / 60)]);
 $s['m'] = array_values(array_filter($s['m'], fn($m) => $sad - $m['t'] < 8));
 
+// Kanta žetona: $n u sekundi, najviše $m odjednom. Vraća false kad je prazna.
+function zeton(&$k, $n, $m, $sad) { $x = min($m, ($k[0] ?? $m) + ($sad - ($k[1] ?? $sad)) * $n); if ($x < 1) return false; $k = [round($x - 1, 2), $sad]; return true; }
+// jedan telefon: najviše 10 zahtjeva u sekundi. Ko nije u gradu dijeli jednu kantu sa svima koji nisu.
+$r_ = isset($u['r']) && is_array($u['r']);
+if (isset($s['i'][$ja])) { if (!zeton($s['i'][$ja]['q'], 10, 40, $sad)) kraj(429, ['g' => 'sporije']); }
+elseif (!zeton($s['zv'], 15, 120, $sad)) kraj(429, ['g' => 'zauzeto']);
+if ($r_) snimi($put, $s);
+
 // --- posebni zahtjevi: nalozi (nadimak i PIN), oglasna ploča i „duh“ najbolje vožnje
-if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require_once __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $adr, $sad, $s, $put); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_javi') { require_once __DIR__ . '/igraci.php'; ig_javi($u['r'], $ja, $sad, $s, $put); }
 if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_kupi') { require_once __DIR__ . '/igraci.php'; ig_kupi($u['r'], $ja, $sad, $s); }
-if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_prij') { require_once __DIR__ . '/igraci.php'; ig_prijedlog($u['r'], $adr, $sad, $s); }
-if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $adr, $sad, $s['so']); }
+if (isset($u['r']) && is_array($u['r']) && ($u['r']['a'] ?? '') === 's_prij') { require_once __DIR__ . '/igraci.php'; ig_prijedlog($u['r'], $sad, $s); }
+if (isset($u['r']) && is_array($u['r'])) { require __DIR__ . '/dodatno.php'; dodatno($u['r'], $sad, $s['so'], (int)($s['re'] ?? 0)); }
 
 // prvo novi fajl pa zamjena, da prekid usred upisa ne ostavi pola fajla
 function upisi($p, $t) { $n = $p . '.novo.php'; return $t !== false && file_put_contents($n, ZAGLAVLJE . $t) === strlen(ZAGLAVLJE . $t) && rename($n, $p); }
-function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['b'] = (object)($s['b'] ?? []); $s['bi'] = (object)($s['bi'] ?? []); upisi($put, json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)); }
+function snimi($put, $s) { $s['i'] = (object)$s['i']; $s['bi'] = (object)($s['bi'] ?? []); upisi($put, json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)); }
 if (!empty($u['odlazi'])) { unset($s['i'][$ja]); snimi($put, $s); kraj(200, ['ok' => 1]); }
 
 if (!isset($s['i'][$ja])) {
-  if (count($s['i']) >= MAX_IGRACA) kraj(503, ['g' => 'puno']);
-  if (count(array_filter($s['i'], fn($p) => $p['a'] === $adr)) >= MAX_PO_ADRESI) kraj(429, ['g' => 'previše s iste adrese']);
-  $s['i'][$ja] = ['p' => new stdClass, 'v' => ++$s['v'], 't' => $sad, 'a' => $adr, 'z' => 16, 'o' => $sad];
+  // mjesto dobije samo pravi igrač: mora poslati ime i položaj
+  if (!is_string($u['p']['n'] ?? null) || !is_array($u['p']['p'] ?? null)) kraj(400, ['g' => 'neispravno']);
+  $uid = is_string($u['u'] ?? null) && preg_match('/^[a-f0-9]{32}$/', $u['u']) ? $u['u'] : ''; require_once __DIR__ . '/igraci.php';
+  $kl = $uid === '' ? '' : substr(hash_hmac('sha256', 'i' . $uid, $s['so']), 0, 16); $kt = $kl === '' ? [] : ig_citaj('i_' . $kl . '.php');
+  if (($kt['z'] ?? 0) > $sad) kraj(403, ['g' => 'izbačen', 'do' => (int)ceil(($kt['z'] - $sad) / 60)]);
+  // zaštitni režim iz panela: ulaze samo oni koje igra već zna
+  if (($s['re'] ?? 0) === 1 && ($kt['sek'] ?? 0) < POZNAT_SEK) kraj(503, ['g' => 'poznati']);
+  if (count($s['i']) >= MAX_IGRACA) { // pun grad: mjesto gubi samo onaj ko se 5 minuta nije ni pomjerio
+    $st = null; foreach ($s['i'] as $k => $p) if ($sad - ($p['tp'] ?? $sad) > 300 && ($st === null || $p['tp'] < $s['i'][$st]['tp'])) $st = $k;
+    if ($st === null) kraj(503, ['g' => 'puno']); unset($s['i'][$st]);
+  }
+  $s['i'][$ja] = ['p' => [], 'v' => ++$s['v'], 't' => $sad, 'tp' => $sad, 'z' => 16, 'o' => $sad]; if ($kt) $s['i'][$ja]['kl'] = $kl;
 }
 $P = &$s['i'][$ja];
 $P['t'] = $sad;
 if (isset($u['p']['n'])) $u['p']['n'] = is_string($u['p']['n']) ? cisti(mb_substr($u['p']['n'], 0, 16, 'UTF-8')) : 'Gost';
-if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 && json_encode($u['p']) !== json_encode($P['p'])) { if (isset($u['p']['ek'][0])) $u['p']['ek'][0] = is_string($u['p']['ek'][0]) ? cisti(mb_substr($u['p']['ek'][0], 0, 14, 'UTF-8')) : ''; if (isset($u['p']['ga'][3])) $u['p']['ga'][3] = is_string($u['p']['ga'][3]) ? cisti(mb_substr($u['p']['ga'][3], 0, 9, 'UTF-8')) : ''; $P['p'] = $u['p']; $P['v'] = ++$s['v']; }
+if (isset($u['p']) && is_array($u['p']) && strlen(json_encode($u['p'])) <= 2048 && json_encode($u['p']) !== json_encode($P['p'])) { if (isset($u['p']['ek'][0])) $u['p']['ek'][0] = is_string($u['p']['ek'][0]) ? cisti(mb_substr($u['p']['ek'][0], 0, 14, 'UTF-8')) : ''; if (isset($u['p']['ga'][3])) $u['p']['ga'][3] = is_string($u['p']['ga'][3]) ? cisti(mb_substr($u['p']['ga'][3], 0, 9, 'UTF-8')) : ''; if (($u['p']['p'] ?? null) !== ($P['p']['p'] ?? null)) $P['tp'] = $sad; $P['p'] = $u['p']; $P['v'] = ++$s['v']; }
 // najviše oko 6 poruka u sekundi po igraču
 $P['z'] = min(24, $P['z'] + ($sad - $P['o']) * 6); $P['o'] = $sad;
 $pol = $P['p']['p'] ?? null;
@@ -70,7 +88,7 @@ $odb = 0; $opo = null;
 foreach (array_slice(is_array($u['m'] ?? null) ? $u['m'] : [], 0, 12) as $m) {
   $t = $m['t'] ?? ''; $d = $m['d'] ?? null;
   if (!in_array($t, ['chat', 'glas'], true) || !is_array($d) || strlen(json_encode($d)) > 4096 || $P['z'] < 1) { $odb++; continue; }
-  if ($t === 'chat') { if (!is_string($d['t'] ?? null)) { $odb++; continue; } $pun = mb_substr(mb_scrub($d['t'], 'UTF-8'), 0, 140, 'UTF-8'); require_once __DIR__ . '/igraci.php'; if ($q = ig_cuti($P, $ja, $sad)) { $opo = $q; continue; } [$vr, $d['t']] = provjeri($pun); ig_poruka($P, $ja, $pun, $d, $pol, $s['i'], $sad, $vr); if ($vr) $opo = ig_opomeni($P, $ja, $vr, $sad); if ($vr === 2) { $P['z'] -= 1; continue; } }
+  if ($t === 'chat') { if (!is_string($d['t'] ?? null)) { $odb++; continue; } $pun = mb_substr(mb_scrub($d['t'], 'UTF-8'), 0, 140, 'UTF-8'); require_once __DIR__ . '/igraci.php'; if ($q = ig_cuti($P, $ja, $sad)) { $opo = $q; continue; } [$vr, $d['t']] = provjeri($pun); ig_poruka($P, $ja, $pun, $d, $pol, $s['i'], $sad, $vr); if ($vr) $opo = ig_opomeni($P, $ja, $vr, $sad); if ($vr === 2) { $P['z'] -= 1; continue; } $P['z'] -= 2; }
   $P['z'] -= 1;
   $s['m'][] = ['n' => $s['n']++, 't' => $sad, 'o' => $ja, 'k' => $t, 'd' => $d, 'p' => $pol];
 }
@@ -99,7 +117,11 @@ $obv = null; $q = $s['ob'] ?? null;
 if ($q && $q['do'] > $sad && isset($u['ob']) && (int)$u['ob'] < $q['i']) { $obv = [$q['i'], $q['t']]; if (($P['ob'] ?? 0) !== $q['i']) { $P['ob'] = $q['i']; $s['ob']['vid']++; } }
 unset($P);
 if (count($s['m']) > 400) $s['m'] = array_slice($s['m'], -400);
+// koliko zahtjeva stiže u minuti, da vlasnik u panelu vidi navalu
+$mi = (int)($sad / 60); if (($s['br'][0] ?? 0) !== $mi) { $s['br'] = [$mi, 0, ($s['br'][0] ?? 0) === $mi - 1 ? $s['br'][1] : 0]; } $s['br'][1]++;
+$kop = ($s['kd'] ?? '') !== date('Y-m-d'); if ($kop) $s['kd'] = date('Y-m-d');
 snimi($put, $s);
+if ($kop) { require_once __DIR__ . '/kopije.php'; require_once __DIR__ . '/igraci.php'; try { kop_dnevno($s); } catch (Throwable $q) {} } // jednom dnevno kopija svih podataka
 flock($zak, LOCK_UN); fclose($zak);
 
 // odgovor: samo ono što se promijenilo, i samo poruke koje ovaj igrač smije čuti
@@ -115,6 +137,7 @@ if ($n >= 0) foreach ($s['m'] as $m) {
   $po[] = ['o' => $m['o'], 'k' => $m['k'], 'd' => $m['d']];
 }
 $od = ['ja' => $ja, 'vr' => (int)round(microtime(true) * 1000), 'v' => $s['v'], 'n' => $s['n'], 'svi' => array_map('strval', array_keys($s['i'])), 'lj' => (object)$lj, 'm' => $po, 'odb' => $odb];
+$bi = count($s['i']); if ($bi > 15) $od['ce'] = $bi > 28 ? 650 : 480; // što je više ljudi, to se telefoni rjeđe javljaju
 if ($opo) $od['opo'] = $opo; if ($obv) $od['ob'] = $obv;
 if ($rez !== null) { $od['lista'] = new stdClass; foreach ($rez as $k => $L) $od['lista']->$k = array_map(fn($x) => [$x['n'], $x['v']], array_slice(array_values($L), 0, 10)); }
 kraj(200, $od);
