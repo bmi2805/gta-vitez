@@ -11,11 +11,12 @@ function ig_pisi($f, $d) { $t = json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UN
 // Cijene iste kao u igri: ekonomija.js (ROBA), garaza.js (CIJ, FEL, LAK, PRU, MOT, NIT, SPO, NEO) i stan.js (NAM). Naplaćuje se po ovom spisku.
 const CIJENE = ['d5' => 40, 'd6' => 10, 'd7' => 25, 'd8' => 15, 'r5' => 30, 'r6' => 20, 'v1' => 40, 'v2' => 60, 'v3' => 50, 'b0x1d5fae' => 10, 'b0xc8412b' => 10, 'b0x2f7d4f' => 10, 'b0xe27aa0' => 10, 'b0x15171b' => 15, 'b0xd9a521' => 50, 'p1' => 30, 'p2' => 30, 'p3' => 30,
   'a0' => 60, 'a1' => 140, 'a2' => 160, 'a3' => 70, 'a4' => 110, 'a5' => 25, 'a6' => 260, 'a7' => 55, 'a8' => 90, 'a9' => 120, 'a10' => 35, 'f1' => 10, 'f2' => 15, 'f3' => 20, 'f4' => 35, 'l1' => 20, 'l2' => 30, 'u1' => 10, 'u2' => 10, 'u3' => 8, 'm1' => 150, 'm2' => 300, 'm3' => 600, 'x1' => 400, 'z1' => 80, 'z2' => 120, 'z3' => 200, 'n1' => 100, 'n2' => 100, 'n3' => 100, 'n4' => 100,
-  's0_1' => 3, 's0_2' => 3, 's0_3' => 3, 's1_1' => 15, 's2_1' => 12, 's2_2' => 25, 's3_1' => 10, 's3_2' => 30, 's4_1' => 6, 's4_2' => 6, 's5_1' => 8, 's6_1' => 5, 's7_1' => 10, 's8_1' => 12, 's9_1' => 20, 's10_1' => 5, 's11_1' => 10];
+  's0_1' => 3, 's0_2' => 3, 's0_3' => 3, 's1_1' => 15, 's2_1' => 12, 's2_2' => 25, 's3_1' => 10, 's3_2' => 30, 's4_1' => 6, 's4_2' => 6, 's5_1' => 8, 's6_1' => 5, 's7_1' => 10, 's8_1' => 12, 's9_1' => 20, 's10_1' => 5, 's11_1' => 10,
+  's12_1' => 35, 's12_2' => 40, 's12_3' => 60, 's13_1' => 30, 's14_1' => 20, 's14_2' => 35, 's15_1' => 10, 's15_2' => 20, 's16_1' => 15, 's16_2' => 15, 's16_3' => 25, 's17_1' => 5, 's17_2' => 5, 's17_3' => 5, 's18_1' => 20, 's18_2' => 25, 's18_3' => 25, 's19_1' => 20, 's19_2' => 50, 's20_1' => 45, 's21_1' => 30, 's21_2' => 40, 's22_1' => 10, 's22_2' => 30, 's23_1' => 5];
 const POZNAT_SEK = 300; // „poznat“ je igrač koji je do sada igrao bar 5 minuta
 const BLAGO = 10; // marke za jedno blago, isto kao u ekonomija.js
 const UVOZ_DO = '2027-01-31'; // do tada server jednom preuzima ono što je igrač već imao na telefonu
-function ig_novo() { return ['k' => 5, 'im' => [], 'pas' => 0, 'boja' => null, 'l' => array_fill(0, 12, 0), 'po' => false, 'adr' => 0, 'm' => null, 'b' => '#c9ccd0', 'f' => 0, 't' => '', 'lk' => 0, 'pr' => 0, 'pb' => 0]; }
+function ig_novo() { return ['k' => 5, 'im' => [], 'pas' => 0, 'boja' => null, 'l' => array_fill(0, 24, 0), 'po' => false, 'adr' => 0, 'm' => null, 'b' => '#c9ccd0', 'f' => 0, 't' => '', 'lk' => 0, 'pr' => 0, 'pb' => 0]; }
 function ig_tab() { $s = 'AEJKMOT'; $r = fn() => random_int(0, 9); return $s[random_int(0, 6)] . $r() . $r() . '-' . $s[random_int(0, 6)] . '-' . $r() . $r() . $r(); }
 function ig_dodaj(&$s, $id) { if (!isset(CIJENE[$id]) || in_array($id, $s['im'], true)) return false; $s['im'][] = $id; if ($id[0] === 'a' && $s['m'] === null) { $s['m'] = (int)substr($id, 1); if ($s['t'] === '') $s['t'] = ig_tab(); } return true; }
 function ig_skini(&$s, $id) { $s['im'] = array_values(array_filter($s['im'], fn($x) => $x !== $id)); ig_sredi($s); }
@@ -31,7 +32,7 @@ function ig_sredi(&$s) {
 function ig_izgled(&$s, $o) {
   if (!is_array($o)) return; $cio = fn($x, $m) => is_int($x) && $x >= 0 && $x <= $m;
   if ($cio($o['pas'] ?? null, 3)) $s['pas'] = $o['pas']; if (array_key_exists('boja', $o)) $s['boja'] = $cio($o['boja'], 0xffffff) ? $o['boja'] : null;
-  if (is_array($o['l'] ?? null)) for ($i = 0; $i < 12; $i++) $s['l'][$i] = $cio($o['l'][$i] ?? null, 3) ? $o['l'][$i] : 0;
+  if (is_array($o['l'] ?? null)) for ($i = 0; $i < 24; $i++) if ($i < 12 || isset($o['l'][$i])) $s['l'][$i] = $cio($o['l'][$i] ?? null, 3) ? $o['l'][$i] : 0; // stara verzija igre šalje samo 12
   $s['po'] = ($o['po'] ?? false) === true; if ($cio($o['adr'] ?? null, 47)) $s['adr'] = $o['adr'];
   if ($cio($o['m'] ?? null, count(AUTA_IME) - 1) && in_array('a' . $o['m'], $s['im'], true)) $s['m'] = $o['m']; if ($cio($o['f'] ?? null, 4)) $s['f'] = $o['f'];
   foreach (['lk' => 2, 'pr' => 3, 'pb' => 3, 'mt' => 3, 'ni' => 1, 'sp' => 3, 'ne' => 4] as $q => $m) if ($cio($o[$q] ?? null, $m)) $s[$q] = $o[$q];
@@ -45,7 +46,7 @@ function ig_primijeni(&$s, $v, $x) {
 function ig_naredba(&$i, $v, $x) { $i['nk'] = ($i['nk'] ?? 0) + 1; $i['c'][] = [$i['nk'], $v, $x]; $i['c'] = array_slice($i['c'], -60); if (isset($i['s'])) { ig_primijeni($i['s'], $v, $x); $i['sv'] = ($i['sv'] ?? 0) + 1; } }
 function ig_uvoz($u, $staro) {
   $s = ig_novo(); if (!is_array($u) || date('Y-m-d') > UVOZ_DO) return $s; $s['k'] = is_numeric($u['k'] ?? null) ? round(max(0, min((float)$u['k'], max(500, (float)($staro['k'] ?? 0)))), 2) : 5;
-  foreach (array_slice(is_array($u['im'] ?? null) ? $u['im'] : [], 0, 80) as $x) if (is_string($x)) ig_dodaj($s, $x); return $s;
+  foreach (array_slice(is_array($u['im'] ?? null) ? $u['im'] : [], 0, 140) as $x) if (is_string($x)) ig_dodaj($s, $x); return $s;
 }
 // za panel: isti oblik i za stare i za nove kartone
 function ig_pregled($i) {
