@@ -1,8 +1,8 @@
 // Doček Nove godine u Gradskom parku: bina, jelka, kućice, odbrojavanje i vatromet koji svi vide u istom trenutku.
-// Pojavi se sam svake godine od 20. decembra do 8. januara. Za probu van sezone: dodaj ?docek na kraj adrese.
+// Pojavi se sam svake godine od 20. decembra do 1. januara. Za probu van sezone: dodaj ?docek na kraj adrese.
 {
 const sat=()=>Date.now()+(window.SATPOMAK||0),sada=()=>{const d=new Date(sat()+36e5);return{g:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}};
-const{g,m,d}=sada(),sezona=m==12&&d>=20||m==1&&d<=8||/[?&]docek/.test(location.search),GOD=m>6?g+1:g,PONOC=Date.UTC(GOD,0,1)-36e5; // ponoć u Sarajevu
+const{g,m,d}=sada(),sezona=m==12&&d>=20||m==1&&d<=1||/[?&]docek/.test(location.search),GOD=m>6?g+1:g,PONOC=Date.UTC(GOD,0,1)-36e5; // ponoć u Sarajevu
 const BX=wx(898),BZ=wz(1262),FX=wx(862),FZ=wz(1287),r=Math.atan2(FX-BX,FZ-BZ),S=Math.sin(r),C=Math.cos(r),na=(u,v)=>[BX+C*u+S*v,BZ-S*u+C*v];
 window.DOCEK={sezona,PONOC,idi(){const[x,z]=na(0,13);IG.goTo(x,z);IG.look.y=r}};
 let probaOd=0;
