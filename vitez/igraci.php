@@ -13,7 +13,7 @@ const CIJENE = ['d5' => 40, 'd6' => 10, 'd7' => 25, 'd8' => 15, 'r5' => 30, 'r6'
   'a0' => 60, 'a1' => 140, 'a2' => 160, 'a3' => 70, 'a4' => 110, 'a5' => 25, 'a6' => 260, 'a7' => 55, 'a8' => 90, 'a9' => 120, 'a10' => 35, 'f1' => 10, 'f2' => 15, 'f3' => 20, 'f4' => 35, 'l1' => 20, 'l2' => 30, 'u1' => 10, 'u2' => 10, 'u3' => 8, 'm1' => 150, 'm2' => 300, 'm3' => 600, 'x1' => 400, 'z1' => 80, 'z2' => 120, 'z3' => 200, 'n1' => 100, 'n2' => 100, 'n3' => 100, 'n4' => 100,
   's0_1' => 3, 's0_2' => 3, 's0_3' => 3, 's1_1' => 15, 's2_1' => 12, 's2_2' => 25, 's3_1' => 10, 's3_2' => 30, 's4_1' => 6, 's4_2' => 6, 's5_1' => 8, 's6_1' => 5, 's7_1' => 10, 's8_1' => 12, 's9_1' => 20, 's10_1' => 5, 's11_1' => 10];
 const POZNAT_SEK = 300; // „poznat“ je igrač koji je do sada igrao bar 5 minuta
-const BLAGO = 100; // marke za jedno blago, isto kao u ekonomija.js
+const BLAGO = 10; // marke za jedno blago, isto kao u ekonomija.js
 const UVOZ_DO = '2027-01-31'; // do tada server jednom preuzima ono što je igrač već imao na telefonu
 function ig_novo() { return ['k' => 5, 'im' => [], 'pas' => 0, 'boja' => null, 'l' => array_fill(0, 12, 0), 'po' => false, 'adr' => 0, 'm' => null, 'b' => '#c9ccd0', 'f' => 0, 't' => '', 'lk' => 0, 'pr' => 0, 'pb' => 0]; }
 function ig_tab() { $s = 'AEJKMOT'; $r = fn() => random_int(0, 9); return $s[random_int(0, 6)] . $r() . $r() . '-' . $s[random_int(0, 6)] . '-' . $r() . $r() . $r(); }
