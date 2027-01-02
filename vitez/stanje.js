@@ -22,7 +22,7 @@ if(T[t])javi(T[t]());else if(t=='m'&&typeof x=='string')window.PROZOR.prozor('Po
 const paket=()=>{const n=N(),q=window.__na?.nal;return{a:'s_javi',u:uid(),n:IG.me.n,na:q?.ime||'',t:q?.t||'',ack:n.adm||0,dev:R.dev,e:R.e,sv:R.sv??-1,iz:izgled(),srv:n.srv?1:0,...(n.srv?{}:{uvoz:{k:n.k,im:stvari()}}),pon:IG.dod.pi||null,g:IG.uk({x:IG.P().x,z:IG.P().z})?.n||''}};
 async function salji(){zad=Date.now();kad=Infinity;const r0=rev;try{const o=await window.SERVER.zahtjev(paket());if(!o.s)return;R.e=R.e.filter(x=>x[0]>o.es);pisi();const c=(o.c||[]).filter(q=>q[0]>(N().adm||0));
 if(rev===r0&&!R.e.length){R.sv=o.sv;usvoji(o.s);for(const x of o.odb||[])javi(ime(x)+': kupovina nije prošla, nemaš dovoljno maraka.','#a3301bee');c.forEach(poruka);if(c.length){tiho=true;window.NOVAC.cuvaj();tiho=false;uskoro(500)}}else uskoro(400);
-if(o.gran&&gran!==new Date().toDateString()){gran=new Date().toDateString();javi('Danas si zaradio/la najviše što se može ('+km(o.gran)+'). Sutra opet.','#b07a00ee')}}catch{uskoro(8000)}}
+if(o.gran&&gran!==new Date().toDateString()){gran=new Date().toDateString();javi('Danas si zaradio/la najviše što se može ('+km(o.gran)+'). Sutra opet.','#b07a00ee')}}catch{uskoro(N().srv?8000:1500)}}
 const sync=()=>uT||(uT=salji().finally(()=>uT=null)),spreman=()=>!document.hidden&&IG.$('hud').hidden===false&&IG.P();
 window.STANJE={marke(v){if(!tiho&&v)dog('d',Math.round(v*100)/100),uskoro(4000)},dogadjaj(...x){if(!tiho)dog(...x),uskoro(1500)},pogledaj(){if(tiho)return;const s=stvari(),nove=s.filter(x=>!R.im.includes(x));for(const x of nove)dog('+',x);R.im=s;rev++;uskoro(nove.length?250:3000)},
 async sync(){if(uT)await uT;await sync()},async kupi(o,g){await this.sync();await window.SERVER.zahtjev({a:'s_kupi',u:uid(),o,g});await this.sync()}};

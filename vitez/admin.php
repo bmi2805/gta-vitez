@@ -15,28 +15,36 @@ if (!is_dir(FOLDER)) @mkdir(FOLDER, 0755, true);
 $z = @fopen(FOLDER . '/zakljucaj.php', 'c'); if (!$z || !flock($z, LOCK_EX)) { http_response_code(500); strana('<section>Folder podaci nije upisiv.</section>'); }
 $citaj = function ($f) { $p = FOLDER . '/' . $f; $d = is_file($p) ? json_decode(substr((string)file_get_contents($p), strlen(ZAGLAVLJE)), true) : null; return is_array($d) ? $d : []; };
 $pisi = function ($f, $d) { $t = json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE); if ($t === false) return false; $t = ZAGLAVLJE . $t; $n = FOLDER . '/novo.tmp.php'; return file_put_contents($n, $t) === strlen($t) && rename($n, FOLDER . '/' . $f); };
-$ip = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . $loz); $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'; $ok = $post && hash_equals($_SESSION['k'], (string)($_POST['k'] ?? ''));
+$post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'; $ok = $post && hash_equals($_SESSION['k'], (string)($_POST['k'] ?? ''));
+// Pogrešne lozinke se broje za cijelu igru, jer hosting sve prikazuje pod istom adresom. Telefon s kojeg se vlasnik već prijavio
+// ima svoj brojač, pa ga niko drugi ne može zaključati napolju.
+$zn = explode('.', (string)($_COOKIE['vitezuredjaj'] ?? '')); $pot = fn($q) => substr(hash_hmac('sha256', 'uredjaj' . $q, $loz), 0, 40);
+$ip = count($zn) === 2 && preg_match('/^[a-f0-9]{16}$/', $zn[0]) && hash_equals($pot($zn[0]), $zn[1]) ? 'u' . $zn[0] : 'svi';
 $tajna = hash('sha256', $loz); $kljuc = '<input type="hidden" name="k" value="' . $_SESSION['k'] . '">';
 if (!hash_equals($tajna, (string)($_SESSION['u'] ?? ''))) {
   $g = array_filter($citaj('pokusaji.php'), fn($x) => $x[1] > time() - 900); $por = '';
   if ($ok && isset($_POST['lozinka'])) {
-    if (($g[$ip][0] ?? 0) >= 6) $por = 'Previše pokušaja. Sačekaj 15 minuta.';
-    elseif (hash_equals($loz, (string)$_POST['lozinka'])) { unset($g[$ip]); $pisi('pokusaji.php', $g); session_regenerate_id(true); $_SESSION['u'] = $tajna; $_SESSION['k'] = bin2hex(random_bytes(16)); header('Location: admin.php'); exit; }
+    if (($g[$ip][0] ?? 0) >= 10) $por = 'Previše pokušaja. Sačekaj 15 minuta.';
+    elseif (hash_equals($loz, (string)$_POST['lozinka'])) { unset($g[$ip]); $pisi('pokusaji.php', $g); session_regenerate_id(true); $q = bin2hex(random_bytes(8)); setcookie('vitezuredjaj', $q . '.' . $pot($q), ['expires' => time() + 180 * 86400, 'httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]); $_SESSION['u'] = $tajna; $_SESSION['k'] = bin2hex(random_bytes(16)); header('Location: admin.php'); exit; }
     else { $g[$ip] = [($g[$ip][0] ?? 0) + 1, time()]; $pisi('pokusaji.php', $g); $por = 'Pogrešna lozinka.'; }
   }
   strana('<section><form method="post">' . $kljuc . '<input type="password" name="lozinka" placeholder="Admin lozinka" autocomplete="current-password" required autofocus><button>Uđi</button></form><p>' . $e($por) . '</p></section>');
 }
-require __DIR__ . '/psovke_fn.php'; require __DIR__ . '/igraci.php';
-$s = $citaj('stanje.php'); $s['i'] ??= []; $s['b'] ??= []; $s['bi'] ??= []; $sad = microtime(true);
-$cuvajS = function () use (&$s, $pisi) { $x = $s; foreach (['i', 'b', 'bi'] as $q) $x[$q] = (object)$x[$q]; $pisi('stanje.php', $x); };
+require __DIR__ . '/psovke_fn.php'; require __DIR__ . '/igraci.php'; require __DIR__ . '/kopije.php';
+$s = $citaj('stanje.php'); $s['i'] ??= []; $s['bi'] ??= []; $sad = microtime(true);
+$cuvajS = function () use (&$s, $pisi) { $x = $s; unset($x['b']); foreach (['i', 'bi'] as $q) $x[$q] = (object)$x[$q]; $pisi('stanje.php', $x); };
 $nalF = fn($ime) => 'n_' . substr(hash_hmac('sha256', mb_strtolower((string)$ime, 'UTF-8'), (string)($s['so'] ?? '')), 0, 32) . '.php';
 $kart = fn($k) => preg_match('/^[a-f0-9]{16}$/', (string)$k) ? $citaj('i_' . $k . '.php') : [];
 $st = (string)($_GET['s'] ?? 'igraci');
+if ($st === 'zastita' && isset($_GET['skini'])) { $q = (string)$_GET['skini']; if (preg_match('/^[a-z0-9-]{4,20}$/', $q) && is_file(kop_put($q))) { header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment; filename="k_' . $q . '.php"'); header('Content-Length: ' . filesize(kop_put($q))); readfile(kop_put($q)); exit; } }
 if ($ok) {
   $a = $_POST['a'] ?? ''; $id = (string)($_POST['id'] ?? ''); $naz = 'admin.php?s=' . rawurlencode($st);
   if ($a === 'izlaz') { $_SESSION = []; session_destroy(); header('Location: admin.php'); exit; }
-  if ($a === 'izbaci' && isset($s['i'][$id])) { $adr = $s['i'][$id]['a']; $s['b'][$adr] = $sad + (($_POST['d'] ?? '') === 'dan' ? 86400 : 900); foreach ($s['i'] as $k => $p) if ($p['a'] === $adr) unset($s['i'][$k]); $cuvajS(); }
-  if ($a === 'pusti') { unset($s['b'][$id]); $cuvajS(); }
+  // izbacuje samo tog igrača: i ovu posjetu i njegov karton, da ne uđe odmah ponovo
+  if ($a === 'izbaci' && isset($s['i'][$id])) { $do = $sad + (($_POST['d'] ?? '') === 'dan' ? 86400 : 900); $q = (string)($s['i'][$id]['kl'] ?? ''); if (preg_match('/^[a-f0-9]{16}$/', $q) && ($z_ = $citaj('i_' . $q . '.php'))) { $z_['z'] = $do; $pisi('i_' . $q . '.php', $z_); } $s['bi'][$id] = $do; unset($s['i'][$id]); $cuvajS(); }
+  if ($a === 'rezim') { $v = (string)($_POST['x'] ?? ''); if ($v === '2') $pisi('zatvoreno.php', ['od' => (int)$sad]); elseif ($v === '0' || $v === '1') { @unlink(FOLDER . '/zatvoreno.php'); $s['re'] = (int)$v; $cuvajS(); } }
+  if ($a === 'kopija') { $_SESSION['kop'] = kop_napravi(date('Y-m-d')) ? 'Kopija je napravljena.' : 'Kopija nije napravljena. Provjeri ima li mjesta na hostingu.'; }
+  if ($a === 'vrati') { $_SESSION['kop'] = mb_strtoupper(trim((string)($_POST['x'] ?? '')), 'UTF-8') !== 'VRATI' ? 'Ništa nije vraćeno. Za potvrdu upiši riječ VRATI.' : (($q = kop_vrati($id)) ? 'Vraćeno fajlova: ' . $q . '. Sadašnje stanje je sačuvano kao „prije-vracanja“.' : 'Ta kopija ne može da se pročita, ništa nije promijenjeno.'); }
   if ($a === 'prproc' || $a === 'prnovo') $pisi('prijedlozi.php', array_map(function ($x) use ($a, $id) { if ($x['i'] === $id) $x['p'] = $a === 'prproc' ? 1 : 0; return $x; }, $citaj('prijedlozi.php')));
   if ($a === 'prbris') $pisi('prijedlozi.php', array_values(array_filter($citaj('prijedlozi.php'), fn($x) => $x['i'] !== $id)));
   if ($a === 'porbris') ig_poruke_makni($id);
@@ -77,7 +85,7 @@ $onl = fn($i) => isset($i['ja'], $s['i'][$i['ja']]) && $sad - $s['i'][$i['ja']][
 $kad = function ($t) use ($sad) { if (!$t) return '–'; $q = $sad - $t; if ($q < 120) return 'upravo'; if ($q < 3600) return 'prije ' . floor($q / 60) . ' min'; return (date('Y-m-d', $t) === date('Y-m-d') ? 'danas' : (date('Y-m-d', $t) === date('Y-m-d', time() - 86400) ? 'jučer' : date('j.n.Y.', $t))) . ' u ' . date('H:i', $t); };
 ig_poruke_brisi(); $por = ig_poruke(); $vid = (int)($citaj('porvid.php')['v'] ?? 0); $nru = count(array_filter($por, fn($x) => $x['r'] && $x['v'] > $vid)); if ($st === 'poruke') { $nru = 0; $pisi('porvid.php', ['v' => time()]); }
 $pri = $citaj('prijedlozi.php'); $nep = count(array_filter($pri, fn($x) => empty($x['p'])));
-$nav = '<nav>'; foreach (['igraci' => 'Igrači', 'poruke' => 'Poruke' . ($nru ? ' (' . $nru . ')' : ''), 'opomene' => 'Opomene', 'obavijest' => 'Obavijest', 'prijedlozi' => 'Prijedlozi' . ($nep ? ' (' . $nep . ')' : ''), 'posjete' => 'Posjete', 'grad' => 'U gradu', 'ploca' => 'Ploča', 'lista' => 'Rang-lista'] as $k => $t) $nav .= '<a href="admin.php?s=' . $k . '"' . ($st === $k || $st === 'igrac' && $k === 'igraci' ? ' class="on"' : '') . '>' . $t . '</a>'; $nav .= '</nav>';
+$nav = '<nav>'; foreach (['igraci' => 'Igrači', 'poruke' => 'Poruke' . ($nru ? ' (' . $nru . ')' : ''), 'opomene' => 'Opomene', 'obavijest' => 'Obavijest', 'prijedlozi' => 'Prijedlozi' . ($nep ? ' (' . $nep . ')' : ''), 'posjete' => 'Posjete', 'grad' => 'U gradu', 'zastita' => 'Zaštita', 'ploca' => 'Ploča', 'lista' => 'Rang-lista'] as $k => $t) $nav .= '<a href="admin.php?s=' . $k . '"' . ($st === $k || $st === 'igrac' && $k === 'igraci' ? ' class="on"' : '') . '>' . $t . '</a>'; $nav .= '</nav>';
 $kraj = '<p>' . $d('izlaz', '', 'Odjavi se', 'b') . '</p>';
 // stare posjete (90 dana) i igrači kojih nema godinu dana brišu se sami
 foreach (glob(FOLDER . '/dan_*.php') ?: [] as $p) if (substr(basename($p), 4, 10) < date('Y-m-d', time() - 90 * 86400)) @unlink($p);
@@ -117,8 +125,15 @@ if ($st === 'posjete') {
 if ($st === 'grad') {
   $h = ''; $poj = []; foreach ($svi as $k => $i) if (isset($i['ja'])) $poj[$i['ja']] = $k;
   foreach ($s['i'] as $k => $p) if ($sad - $p['t'] < 12) $h .= '<div class="r"><span><i class="on1"></i>' . (isset($poj[$k]) ? '<a href="admin.php?s=igrac&amp;id=' . $poj[$k] . '"><b>' . $e($p['p']['n'] ?? 'Gost') . '</b></a>' : '<b>' . $e($p['p']['n'] ?? 'Gost') . '</b>') . '</span>' . $d('izbaci', $k, 'Izbaci 15 min', 'b', '<input type="hidden" name="d" value="kratko">') . $d('izbaci', $k, 'Zabrani 24 h', 'c', '<input type="hidden" name="d" value="dan">') . '</div>';
-  $b = ''; foreach ($s['b'] as $k => $do) if ($do > $sad) $b .= '<div class="r"><span>Mreža, još ' . ceil(($do - $sad) / 60) . ' min</span>' . $d('pusti', $k, 'Pusti nazad') . '</div>'; foreach ($svi as $k => $i) if (($i['z'] ?? 0) > $sad) $b .= '<div class="r"><span><a href="admin.php?s=igrac&amp;id=' . $k . '"><b>' . $e($i['n']) . '</b></a></span>' . $d('dozvoli', $k, 'Pusti nazad') . '</div>';
-  strana('<section><h2>U gradu</h2>' . ($h ?: 'Trenutno nema nikoga.') . '<p class="m">Ova dugmad važe za internet adresu, pa pogađaju i druge na istoj mreži (npr. isti kafić). Za jednog igrača otvori njegov karton.</p></section><section><h2>Izbačeni</h2>' . ($b ?: 'Nema.') . '</section><section><h2>Dnevna zarada</h2><p class="m">Koliko maraka igrač najviše može zaraditi za dan od poslova i igara. Blago se ne računa u to.</p><form method="post">' . $kljuc . '<input type="hidden" name="a" value="granica"><input type="number" name="x" min="10" max="100000" required value="' . (int)($s['dz'] ?? 500) . '" aria-label="Najviše KM na dan" style="width:120px"><button>Sačuvaj</button></form></section>' . $kraj, $nav);
+  $b = ''; foreach ($svi as $k => $i) if (($i['z'] ?? 0) > $sad) $b .= '<div class="r"><span><a href="admin.php?s=igrac&amp;id=' . $k . '"><b>' . $e($i['n']) . '</b></a></span>' . $d('dozvoli', $k, 'Pusti nazad') . '</div>';
+  strana('<section><h2>U gradu</h2>' . ($h ?: 'Trenutno nema nikoga.') . '<p class="m">U grad stane najviše 40 igrača. Dugme izbacuje samo tog igrača.</p></section><section><h2>Izbačeni</h2>' . ($b ?: 'Nema.') . '</section><section><h2>Dnevna zarada</h2><p class="m">Koliko maraka igrač najviše može zaraditi za dan od poslova i igara. Blago se ne računa u to.</p><form method="post">' . $kljuc . '<input type="hidden" name="a" value="granica"><input type="number" name="x" min="10" max="100000" required value="' . (int)($s['dz'] ?? 500) . '" aria-label="Najviše KM na dan" style="width:120px"><button>Sačuvaj</button></form></section>' . $kraj, $nav);
+}
+if ($st === 'zastita') {
+  $re = is_file(FOLDER . '/zatvoreno.php') ? 2 : (int)($s['re'] ?? 0); $br = $s['br'] ?? [0, 0, 0]; $mi = (int)($sad / 60); $zm = $br[0] === $mi ? $br[2] : ($br[0] === $mi - 1 ? $br[1] : 0); $lj = count(array_filter($s['i'], fn($p) => $sad - $p['t'] < 12));
+  $op = ['Otvorena za sve', 'Ulaze samo poznati igrači', 'Zatvorena']; $ox = ['Obično stanje.', 'Ulazi samo ko je do sada igrao bar 5 minuta. Novi vide poruku da dođu kasnije, a novi nalozi se ne mogu praviti. Uključi ako neko puni grad lažnim igračima.', 'Niko ne može ući i svi vide da je igra privremeno zatvorena. Panel i dalje radi.'];
+  $h = ''; foreach ($op as $q => $t) $h .= '<div class="r"><span>' . ($re === $q ? '<i class="on1"></i>' : '') . '<b>' . $t . '</b><br><span class="m">' . $ox[$q] . '</span></span>' . ($re === $q ? '<span class="m" style="flex:none">sad</span>' : $d('rezim', 'x', $q === 0 ? 'Otvori' : ($q === 1 ? 'Uključi' : 'Zatvori'), $q === 2 ? 'c' : '', $hx($q))) . '</div>';
+  $m = (string)($_SESSION['kop'] ?? ''); unset($_SESSION['kop']); $k = ''; foreach (kop_lista() as $q => $x) $k .= '<div class="r"><span><b>' . $e(preg_match('/^\d{4}-/', $q) ? date('j.n.Y.', strtotime($q)) : 'Prije zadnjeg vraćanja') . '</b><br><span class="m">' . date('j.n. H:i', $x[0]) . ', ' . max(1, round($x[1] / 1024)) . ' kB</span></span><a href="admin.php?s=zastita&amp;skini=' . $e($q) . '">Skini</a></div><details><summary>Vrati ovo stanje</summary><p class="m">Marke, auta, nalozi i rang-lista vraćaju se kakvi su bili tada. Sve što su igrači poslije toga zaradili se gubi. Upiši riječ VRATI.</p>' . $d('vrati', $q, 'Vrati', 'c', '<input name="x" size="8" autocomplete="off" aria-label="Upiši VRATI"> ') . '</details>';
+  strana('<section><h2>Ko može ući u igru</h2>' . $h . '</section><section><h2>Promet</h2><p>U zadnjoj punoj minuti: <b>' . $zm . '</b> zahtjeva, sad u gradu: <b>' . $lj . '</b>.</p><p class="m">Jedan igrač pravi od 30 do 180 zahtjeva u minuti. Ako je broj puno veći od toga, neko navaljuje na igru: uključi samo poznate igrače ili zatvori igru, pa javi hostingu.</p></section><section><h2>Kopije podataka</h2>' . ($m ? '<div class="obav">' . $e($m) . '</div>' : '') . '<p class="m">Jednom dnevno se sama napravi kopija svih igrača, naloga i rang-liste. Čuva se zadnjih 7. Povremeno skini jednu kod sebe. U njoj su i emailovi igrača, pa je nikome ne šalji.</p>' . ($k ?: '<p>Još nema kopija.</p>') . $d('kopija', 'x', 'Napravi kopiju sad') . '</section>' . $kraj, $nav);
 }
 if ($st === 'poruke') {
   [$G, $ime] = ig_razgovori($por, $svi); $ko = (string)($_GET['i'] ?? ''); $ko = isset($svi[$ko]) ? $ko : ''; $dan = (string)($_GET['dan'] ?? ''); $ok_ = $citaj('porok.php'); $i7 = $r7 = []; foreach ($por as $x) if ($x['k']) { $i7[$x['k']] = ($i7[$x['k']] ?? 0) + 1; if ($x['r']) $r7[$x['k']] = ($r7[$x['k']] ?? 0) + 1; }
