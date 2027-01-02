@@ -2,7 +2,7 @@
 // Bez servera (Claude verzija) ovaj fajl ne radi ništa i sve ostaje na uređaju.
 if(window.SERVER?.zahtjev){
 const N=()=>window.NOVAC.N,km=v=>window.NOVAC.km(v),javi=(t,c='#7a3fa0ee')=>IG.log('',t,c),hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
-const IME={d5:'Kruna',d6:'Zimska kapa',d7:'Cilindar',d8:'Slušalice',r5:'Zlatni dres',r6:'Dugini dres',v1:'Kombi',v2:'Motor',v3:'Traktor',p1:'Smeđi pas',p2:'Crni pas',p3:'Bijeli pas',l1:'Metalik lak',l2:'Mat lak',u1:'Dvije pruge',u2:'Široka pruga',u3:'Bočna linija',m1:'Čipovan motor',m2:'Turbo motor',m3:'Trkaći motor',x1:'Nitro',z1:'Mali spojler',z2:'Sportski spojler',z3:'Trkaće krilo',n1:'Plavi neon',n2:'Crveni neon',n3:'Zeleni neon',n4:'Ljubičasti neon'},ime=i=>IME[i]||(i[0]=='a'?'Auto '+AUTA[i.slice(1)]?.n:i[0]=='f'?'Felge':i[0]=='s'?'Namještaj':'Farba za vozilo');
+const IME={d5:'Kruna',d6:'Zimska kapa',d7:'Cilindar',d8:'Slušalice',r5:'Zlatni dres',r6:'Dugini dres',v1:'Kombi',v2:'Motor',v3:'Traktor',p1:'Smeđi pas',p2:'Crni pas',p3:'Bijeli pas',l1:'Metalik lak',l2:'Mat lak',u1:'Dvije pruge',u2:'Široka pruga',u3:'Bočna linija',m1:'Čipovan motor',m2:'Turbo motor',m3:'Trkaći motor',x1:'Nitro',z1:'Mali spojler',z2:'Sportski spojler',z3:'Trkaće krilo',n1:'Plavi neon',n2:'Crveni neon',n3:'Zeleni neon',n4:'Ljubičasti neon'},ime=i=>IME[i]||(i[0]=='a'?'Auto '+AUTA[i.slice(1)]?.n:i[0]=='f'?'Felge':i[0]=='s'?'Namještaj':'Boja za vozilo');
 const uid=()=>{try{return localStorage.vitezId||''}catch{return''}};
 // [izabrano, kupljeno, slovo oznake, ključ na serveru]
 const TJ=[['u','ui','m','mt'],['x','xi','x','ni'],['s','si','z','sp'],['n','ni','n','ne']];

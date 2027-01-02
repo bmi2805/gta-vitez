@@ -1,7 +1,7 @@
 <?php
 const STRANA = 1; require __DIR__ . '/../strana_fn.php'; $k = st_kontakt();
 st_glava('Privatnost: Vitez 3D', 'Šta igra Vitez 3D pamti o igračima, koliko dugo, ko to vidi i kako da tražiš brisanje.', 'privatnost/'); ?>
-<h1>Privatnost</h1><p>Šta igra pamti o tebi, zašto, koliko dugo i kako da to obrišeš. Vrijedi od 2. januara 2027.</p></div></header><main>
+<h1>Privatnost</h1><p>Šta igra pamti o tebi, zašto, koliko dugo i kako da to obrišeš. Vrijedi od 2. siječnja 2027.</p></div></header><main>
 <h2>Ukratko</h2><ul><li>Za igru ti treba samo nadimak. Ne moraš upisati pravo ime.</li><li>Poruke koje pišeš u gradu čuvaju se 7 dana i vlasnik igre ih može pročitati.</li><li>Glas se ne snima.</li><li>Podatke ne prodajemo.</li><li>U svakom trenutku možeš tražiti da sve obrišemo.</li></ul>
 <h2>Ko vodi igru</h2><p><?= $k['ime'] !== '' ? 'Igru vodi ' . st_e($k['ime']) . '. ' : '' ?>Za sva pitanja o podacima: <?= st_email() ?>.</p>
 <h2>Šta pamtimo i koliko dugo</h2>
@@ -15,7 +15,7 @@ st_glava('Privatnost: Vitez 3D', 'Šta igra Vitez 3D pamti o igračima, koliko d
 <tr><th>Oglasna ploča</th><td data-n="Zašto">Vide je svi igrači</td><td data-n="Koliko dugo">3 dana</td></tr>
 <tr><th>Rang-lista: nadimak i rezultat</th><td data-n="Zašto">Vide je svi igrači</td><td data-n="Koliko dugo">Dok te bolji ne istisnu ili ne zatražiš brisanje</td></tr></tbody></table></div>
 <p>Dok si u gradu, drugi igrači vide tvoj nadimak, lik, gdje se u igri nalaziš i šta pišeš. Tvoju stvarnu lokaciju igra ne traži i ne zna.</p>
-<p>Svaki dan se pravi kopija podataka za slučaj kvara. Na serveru se čuva zadnjih 7 kopija, a vlasnik povremeno sačuva i jednu kod sebe. Zato ono što obrišeš može u kopijama ostati još neko vrijeme.</p>
+<p>Svaki dan se pravi kopija podataka za slučaj kvara. Na serveru se čuva zadnjih 7 kopija, a vlasnik povremeno sačuva i jednu kod sebe. Zato ono što obrišeš može u kopijama ostati još netko vrijeme.</p>
 <h2>Glas i mikrofon</h2><p>Mikrofon radi samo dok držiš dugme i samo ako si ga dozvolio/la. Glas se odmah prosljeđuje igračima u blizini, na serveru stoji nekoliko sekundi i ne snima se.</p>
 <h2>Internet adresa</h2><p>Igra ne upisuje tvoju internet adresu (IP). Kao i na svakoj stranici, hosting na kojem igra stoji vodi svoj zapis posjeta u kojem ona može pisati, a služi za sigurnost.</p>
 <h2>Šta ostaje na tvom telefonu</h2><p>Igra u pregledaču čuva oznaku po kojoj te prepoznaje, prijavu na nalog, postavke zvuka i grafike i napredak. To obrišeš kad u pregledaču obrišeš podatke stranice. Ako nemaš nalog, time gubiš i marke i auta. Kolačiće igra ne koristi za igrače.</p>
