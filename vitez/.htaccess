@@ -35,5 +35,5 @@ RedirectMatch 404 (?i)/podaci(/|$)
 RedirectMatch 404 (?i)/podesavanja[^/]*$
 # skriveni i pomoćni fajlovi se ne prikazuju posjetiocima
 RedirectMatch 404 /\.(?!well-known)
-RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php|psovke_fn\.php|nacionalno\.php|igraci\.php|dodatno\.php|kopije\.php)$
+RedirectMatch 404 /(UPUTSTVO\.txt|podesavanja\.primjer\.php|psovke\.php|psovke_fn\.php|nacionalno\.php|igraci\.php|dodatno\.php|kopije\.php|strana_fn\.php)$
 </IfModule>
